@@ -197,16 +197,24 @@
 
   /* ---------- teaching text ---------- */
   function maskWork(p){
-    var full=Math.floor(p/8), rem=p%8, val=rem?256-Math.pow(2,8-rem):0;
-    var t='/'+p+' means '+p+' one-bits: '+full+' full octet'+(full===1?'':'s')+' of 255';
-    if(rem){ var bits=[],b=128; for(var k=0;k<rem;k++){ bits.push(b); b/=2; } t+=', plus '+rem+' bit'+(rem>1?'s':'')+' in the next octet ('+bits.join(' + ')+' = '+val+')'; }
-    return t+'. Every octet after that is 0, so the mask is <b>'+prefixToMask(p)+'</b>.';
+    var oct=[], bin=[], lines=[];
+    for(var i=0;i<4;i++){
+      var bits=Math.min(8,Math.max(0,p-8*i)), s='', vals=[], sum=0, k;
+      for(k=0;k<8;k++) s += k<bits ? '1' : '0';
+      for(k=0;k<bits;k++){ vals.push(128>>k); sum += 128>>k; }
+      bin.push(s); oct.push(sum);
+      lines.push('<span class="mono">'+s+'</span> = '+(vals.length ? vals.join(' + ')+' = ' : '')+'<b>'+sum+'</b>');
+    }
+    return '/'+p+' means '+p+' one-bits then '+(32-p)+' zero-bits, in 4 groups of 8: <span class="mono">'+bin.join('.')+'</span>. '
+      + 'Turn each group into a number by adding the place values (128, 64, 32, 16, 8, 4, 2, 1) that sit under each 1:<br>'
+      + lines.join('<br>') + '<br>So the mask is <b>'+oct.join('.')+'</b>.';
   }
+  function exPrefix(p){ var used={}; p.rows.forEach(function(r){ used[r.prefix]=1; }); var c=[26,27,25,28,29,22].filter(function(x){ return !used[x]; }); return c[0]||22; }
   function ladder(upto){ var o=[]; for(var h=2;h<=upto;h++) o.push('h = '+h+': 2<sup>'+h+'</sup> &minus; 2 = '+(Math.pow(2,h)-2)); return o.join(' &nbsp;|&nbsp; '); }
   function hint2(r){
     return '<p>You need at least <b>'+r.hosts+'</b> hosts. Try host bits h = 2, 3, 4&hellip; and work out 2<sup>h</sup> &minus; 2 each time, until it reaches '+r.hosts+'.'
       + (r.hostBits>2 ? ' Already ruled out: '+ladder(r.hostBits-1)+'. So the very next h is the one.' : ' h = 2 (2 usable hosts) is the smallest block, and it is enough.')
-      + '</p><p><b>Prefix</b> = 32 &minus; h. &nbsp;<b>Mask</b>: write that many 1-bits, 8 to an octet &mdash; full octets are 255, a partial octet uses 128, 192, 224, 240, 248 or 252, the rest are 0. &nbsp;<b>Usable hosts</b> = 2<sup>h</sup> &minus; 2 for the same h.</p>';
+      + '</p><p><b>Prefix</b> = 32 &minus; h. &nbsp;<b>Mask</b>: write that many 1s, then 0s, across 32 bits in four groups of 8 (a /8 would be 11111111.00000000.00000000.00000000). Then turn each group into a number by adding the place values 128, 64, 32, 16, 8, 4, 2, 1 that sit under each 1. Shortcut for a partly-filled group: 1 one = 128, 2 = 192, 3 = 224, 4 = 240, 5 = 248, 6 = 252; a full group is 255, an empty one is 0. &nbsp;<b>Usable hosts</b> = 2<sup>h</sup> &minus; 2 for the same h.</p>';
   }
   function work2(r){
     return '<p>Need &ge; '+r.hosts+' hosts. '+ladder(r.hostBits)+' &rarr; h = <b>'+r.hostBits+'</b> is the first that reaches '+r.hosts+' ('+r.usable+' &ge; '+r.hosts+').</p>'
@@ -254,7 +262,7 @@
      + '<div class="step"><div class="step-h"><span class="n">2</span><h3>Size each block</h3></div>'
      + '<p class="explain">For each subnet (shown in the correct order) find the smallest host bits h where 2<sup>h</sup> &minus; 2 is at least the hosts needed. Then prefix = 32 &minus; h, convert it to a mask, and write down the usable hosts that block gives you.</p>'
      + '<ul class="howto"><li><b>Prefix</b> = 32 &minus; h, where h is the smallest number of host bits with 2<sup>h</sup> &minus; 2 &ge; hosts needed.</li>'
-       + '<li><b>Subnet mask</b>: turn the prefix into 1-bits, 8 per octet. Example: /26 = 8 + 8 + 8 + 2 &rarr; 255.255.255.<i>x</i>, where the 2 extra bits give 128 + 64 = 192 &rarr; <span class="mono">255.255.255.192</span>. Partial-octet values: 1 bit = 128, 2 = 192, 3 = 224, 4 = 240, 5 = 248, 6 = 252.</li>'
+       + '<li><b>Subnet mask</b>: write the prefix as that many 1s then 0s across 32 bits, in four groups of 8. Turn each group into a number by adding the place values (128, 64, 32, 16, 8, 4, 2, 1) that sit under each 1. Worked example: '+maskWork(exPrefix(p))+' Shortcut for a partly-filled group: 1 one = 128, 2 = 192, 3 = 224, 4 = 240, 5 = 248, 6 = 252.</li>'
        + '<li><b>Usable hosts</b> = 2<sup>h</sup> &minus; 2 (take away the network address and the broadcast address).</li></ul>'
      + p.rows.map(function(r,i){
          return '<div class="subrow">'+rowTitle(r)
