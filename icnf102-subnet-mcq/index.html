@@ -1,0 +1,299 @@
+<!doctype html>
+<html lang="en" data-mod="icnf">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Subnetting MCQ Drill</title>
+<script>
+(function(){try{var t=localStorage.getItem("school_stuff_theme");if(t==="light"||t==="dark"||t==="paper")document.documentElement.setAttribute("data-theme",t);}catch(e){}})();
+</script>
+<link rel="stylesheet" href="../icnf102-shared/theme.css">
+<link rel="stylesheet" href="../icnf102-subnetting/app.css">
+<link rel="stylesheet" href="mcq.css">
+<link rel="stylesheet" href="../shared/look.css">
+</head>
+<body>
+<button class="themebtn" id="themebtn" type="button" aria-label="Switch theme"></button>
+<header class="top"><div class="inner">
+<a class="back" href="../">&larr; All modules</a>
+<h1>ICNF102 &mdash; Subnetting MCQ Drill</h1>
+<p class="sub">Multiple-choice subnetting in every form the exam can ask it: sometimes you get the prefix, sometimes the IP, sometimes the mask, and have to find something else.</p>
+<div class="badges">
+<span class="badge"><b>Answered:</b> <span id="stAns">0</span></span>
+<span class="badge"><b>Correct:</b> <span id="stOk">0</span></span>
+<span class="badge"><b>Streak:</b> <span id="stStreak">0</span></span>
+<a class="badge" href="../icnf102-subnetting/" style="text-decoration:none">Subnet Bench &rarr;</a>
+<a class="badge" href="../icnf102-vlsm/" style="text-decoration:none">VLSM Bench &rarr;</a>
+</div>
+</div></header>
+
+<div class="wrap">
+  <div class="hero">
+    <p class="kicker">Fresh questions every time</p>
+    <h1>Whatever you are given, work out the one thing you are asked for.</h1>
+    <p>Every question shows its working after you answer, so a wrong answer teaches you the step you missed. The wrong options are the mistakes people actually make: off-by-one hosts, the neighbouring block, the broadcast instead of the network.</p>
+  </div>
+
+  <details class="cheat">
+    <summary>The method behind almost every question</summary>
+    <div class="cheat-body">
+      <div class="fm">Prefix /p  ->  mask:  write p ones then zeros, 8 bits per octet.
+Interesting octet = the one where the mask is not 255 or 0
+                    (octet number = (p-1) div 8 + 1).
+Block size = 256 - mask value in that octet.
+Network   = the largest multiple of the block size that is <= the
+            IP's value in that octet (octets before it copy across,
+            octets after it are 0).
+Broadcast = network + block size - 1  (octets after it are 255).
+First usable = network + 1;  last usable = broadcast - 1.
+Usable hosts = 2^(32 - p) - 2.
+Smallest prefix for N hosts: smallest host bits h with 2^h - 2 >= N,
+                    then p = 32 - h.
+Subnets: borrowing n bits makes 2^n subnets.</div>
+    </div>
+  </details>
+
+  <div class="filters" id="filters"></div>
+  <div class="problem" id="q"></div>
+
+  <details class="cheat" id="breakdown">
+    <summary>Your accuracy by question type</summary>
+    <div class="cheat-body"><div id="bd"></div><p><button class="btn sm" id="resetStats">Reset my stats</button></p></div>
+  </details>
+
+  <div class="foot"><span><b>Subnetting MCQ Drill</b> &mdash; keys 1&ndash;4 to answer, Enter for next</span><span>Progress is saved in this browser only</span></div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  /* ---------- math ---------- */
+  function ipToInt(o){ return ((o[0]<<24)>>>0) + (o[1]<<16) + (o[2]<<8) + o[3]; }
+  function intToIp(n){ n=n>>>0; return [(n>>>24)&255,(n>>>16)&255,(n>>>8)&255,n&255].join('.'); }
+  function maskInt(p){ return p===0?0:((0xFFFFFFFF<<(32-p))>>>0); }
+  function maskStr(p){ return intToIp(maskInt(p)); }
+  function rnd(a,b){ return a+Math.floor(Math.random()*(b-a+1)); }
+  function pick(a){ return a[rnd(0,a.length-1)]; }
+  function shuffle(a){ for(var i=a.length-1;i>0;i--){ var j=rnd(0,i),t=a[i]; a[i]=a[j]; a[j]=t; } return a; }
+  function randIp(){
+    var r=Math.random();
+    if(r<.45) return [192,168,rnd(0,255),rnd(1,254)];
+    if(r<.75) return [172,rnd(16,31),rnd(0,255),rnd(1,254)];
+    return [10,rnd(0,255),rnd(0,255),rnd(1,254)];
+  }
+  function info(ipArr,p){
+    var ip=ipToInt(ipArr), m=maskInt(p), net=(ip&m)>>>0, size=Math.pow(2,32-p), bc=(net+size-1)>>>0;
+    var oct=Math.floor((p-1)/8), mo=(m>>>(24-8*oct))&255, block=256-mo;
+    return {ip:ip,p:p,net:net,bc:bc,first:net+1,last:bc-1,size:size,hosts:size-2,oct:oct,mo:mo,block:block,
+            ipo:(ip>>>(24-8*oct))&255, neto:(net>>>(24-8*oct))&255,
+            hostBits:32-p, mask:maskStr(p)};
+  }
+  var ORD=["1st","2nd","3rd","4th"];
+  function workings(f){
+    return "/"+f.p+" = "+f.mask+". The interesting octet is the "+ORD[f.oct]+" (mask "+f.mo+"), so the block size is 256 − "+f.mo+" = "+f.block+". "
+      +"The IP's "+ORD[f.oct]+" octet is "+f.ipo+"; the biggest multiple of "+f.block+" that fits is "+f.neto+", so the network is "+intToIp(f.net)+" and the broadcast is "+intToIp(f.bc)+".";
+  }
+  function hostBitsFor(n){ var h=2; while(Math.pow(2,h)-2<n) h++; return h; }
+
+  /* options: correct first, then candidate wrongs; returns {opts,answer} */
+  function build(correct,wrongs,filler){
+    var seen={}; seen[correct]=1; var w=[];
+    wrongs.concat(filler?filler():[]).forEach(function(x){ x=String(x); if(!seen[x]){ seen[x]=1; w.push(x); } });
+    var guard=0;
+    while(w.length<3 && guard++<50){ var x=String(filler?pick(filler()):""); if(x && !seen[x]){ seen[x]=1; w.push(x); } }
+    w=shuffle(w).slice(0,3);
+    var opts=shuffle([String(correct)].concat(w));
+    return {opts:opts, answer:opts.indexOf(String(correct))};
+  }
+  function numFiller(c){ return function(){ return [c+1,c-1,c*2,Math.round(c/2),c+2,c-2].filter(function(x){return x>0;}); }; }
+
+  /* ---------- question types ---------- */
+  var CATS={
+    find:"Network, broadcast and hosts in a subnet",
+    pm:"Prefix and mask conversions",
+    size:"Sizing: hosts, subnets and bits",
+    same:"Same subnet and valid hosts"
+  };
+  var T={};
+
+  T.network=function(){
+    var p=rnd(17,29), ip=randIp(), f=info(ip,p), s=ip.join('.')+"/"+p;
+    var b=build(intToIp(f.net),[intToIp(f.net+f.block*Math.pow(2,24-8*f.oct)),intToIp(f.net-f.block*Math.pow(2,24-8*f.oct)),intToIp(f.bc),intToIp(f.first),ip.join('.')],function(){return [intToIp(f.net+rnd(1,6))];});
+    return {cat:"find",label:"Given IP + prefix → network address",q:"What is the <b>network address</b> of the host <b class='mono'>"+s+"</b>?",b:b,why:workings(f)};
+  };
+  T.broadcast=function(){
+    var p=rnd(17,29), ip=randIp(), f=info(ip,p), s=ip.join('.')+"/"+p, st=Math.pow(2,24-8*f.oct);
+    var b=build(intToIp(f.bc),[intToIp(f.net),intToIp(f.bc+f.block*st),intToIp(f.bc-f.block*st),intToIp(f.last),intToIp(f.bc+1)],function(){return [intToIp(f.bc-rnd(2,5))];});
+    return {cat:"find",label:"Given IP + prefix → broadcast address",q:"What is the <b>broadcast address</b> of the subnet that <b class='mono'>"+s+"</b> belongs to?",b:b,why:workings(f)+" Broadcast = network + "+f.block+" − 1 in that octet."};
+  };
+  T.firstlast=function(){
+    var p=rnd(18,29), ip=randIp(), f=info(ip,p), s=ip.join('.')+"/"+p, first=Math.random()<.5;
+    var c=first?f.first:f.last;
+    var b=build(intToIp(c),[intToIp(f.net),intToIp(f.bc),intToIp(first?f.last:f.first),intToIp(first?f.first+1:f.last-1)],function(){return [intToIp(c+rnd(2,5))];});
+    return {cat:"find",label:"Given IP + prefix → first / last usable host",q:"What is the <b>"+(first?"first":"last")+" usable host address</b> in the subnet of <b class='mono'>"+s+"</b>?",b:b,
+      why:workings(f)+(first?" First usable = network + 1 = ":" Last usable = broadcast − 1 = ")+intToIp(c)+"."};
+  };
+  T.hostsFromPrefix=function(){
+    var p=rnd(17,30), f=info([10,0,0,1],p), h=f.hostBits;
+    var b=build(f.hosts,[Math.pow(2,h),Math.pow(2,h)-1,Math.pow(2,h+1)-2,Math.pow(2,h-1)-2,Math.pow(2,h)+2],numFiller(f.hosts));
+    return {cat:"size",label:"Given prefix only → usable hosts",q:"How many <b>usable host addresses</b> does a <b class='mono'>/"+p+"</b> subnet provide?",b:b,
+      why:"Host bits = 32 − "+p+" = "+h+". Usable hosts = 2^"+h+" − 2 = "+f.hosts+". The −2 removes the network and broadcast addresses."};
+  };
+  T.prefixToMask=function(){
+    var p=rnd(9,30), c=maskStr(p);
+    var b=build(c,[maskStr(p+1),maskStr(p-1),maskStr(p+2),maskStr(Math.max(1,p-2))],function(){return [maskStr(rnd(9,30))];});
+    return {cat:"pm",label:"Given prefix only → subnet mask",q:"Which subnet mask matches the prefix <b class='mono'>/"+p+"</b>?",b:b,
+      why:"/"+p+" means "+p+" one-bits: "+Math.floor(p/8)+" full octet"+(Math.floor(p/8)===1?"":"s")+" of 255"+(p%8?", then "+(p%8)+" extra bit"+(p%8>1?"s":"")+" = "+(256-Math.pow(2,8-p%8))+" in the next octet":"")+". Mask = "+c+"."};
+  };
+  T.maskToPrefix=function(){
+    var p=rnd(9,30), m=maskStr(p), withIp=Math.random()<.5, ip=randIp();
+    var b=build("/"+p,["/"+(p+1),"/"+(p-1),"/"+(p+2),"/"+(p-2)],function(){return ["/"+rnd(9,30)];});
+    return {cat:"pm",label:withIp?"Given IP + mask → prefix":"Given mask only → prefix",
+      q:withIp?"A host has the address <b class='mono'>"+ip.join('.')+"</b> and the mask <b class='mono'>"+m+"</b>. What is its <b>prefix length</b>?":"What is the <b>prefix length</b> of the mask <b class='mono'>"+m+"</b>?",b:b,
+      why:"Count the one-bits in the mask: "+m+" has "+p+" ones, so the prefix is /"+p+"."+(withIp?" The IP address itself does not change the prefix.":"")};
+  };
+  T.prefixFromNetBc=function(){
+    var p=rnd(18,29), ip=randIp(), f=info(ip,p);
+    var b=build("/"+p,["/"+(p+1),"/"+(p-1),"/"+(p+2),"/"+(p-2)]);
+    return {cat:"pm",label:"Given IP + network + broadcast → prefix",
+      q:"The host <b class='mono'>"+intToIp(f.ip)+"</b> is in a subnet whose network address is <b class='mono'>"+intToIp(f.net)+"</b> and whose broadcast address is <b class='mono'>"+intToIp(f.bc)+"</b>. What is the <b>prefix length</b>?",b:b,
+      why:"The block runs from "+intToIp(f.net)+" to "+intToIp(f.bc)+", which is "+f.size+" addresses = 2^"+f.hostBits+". So there are "+f.hostBits+" host bits and the prefix is 32 − "+f.hostBits+" = /"+p+"."};
+  };
+  T.prefixFromHosts=function(){
+    var n=pick([rnd(2,6),rnd(7,14),rnd(15,30),rnd(31,62),rnd(63,126),rnd(127,254),rnd(255,500),rnd(500,2000)]);
+    var h=hostBitsFor(n), p=32-h, ip=randIp();
+    var b=build("/"+p,["/"+(p+1),"/"+(p-1),"/"+(p+2),"/"+(p-2)]);
+    return {cat:"size",label:"Given IP + hosts needed → prefix",
+      q:"The network <b class='mono'>"+ip.join('.')+"</b> must be subnetted so that each subnet holds at least <b>"+n+" hosts</b>. Which is the <b>longest prefix</b> (smallest subnet) that still fits?",b:b,
+      why:"Find the smallest host bits h where 2^h − 2 ≥ "+n+": h = "+h+" gives "+(Math.pow(2,h)-2)+" usable hosts"+(h>2?" (h = "+(h-1)+" gives only "+(Math.pow(2,h-1)-2)+", too few)":"")+". Prefix = 32 − "+h+" = /"+p+"."};
+  };
+  T.maskFromHosts=function(){
+    var n=pick([rnd(2,6),rnd(7,14),rnd(15,30),rnd(31,62),rnd(63,126),rnd(127,254)]);
+    var h=hostBitsFor(n), p=32-h;
+    var b=build(maskStr(p),[maskStr(p+1),maskStr(p-1),maskStr(p+2),maskStr(p-2)]);
+    return {cat:"size",label:"Given hosts needed → subnet mask",q:"Which <b>subnet mask</b> gives the smallest subnet that holds at least <b>"+n+" hosts</b>?",b:b,
+      why:"2^"+h+" − 2 = "+(Math.pow(2,h)-2)+" ≥ "+n+" (and one bit fewer is too small), so h = "+h+", prefix /"+p+", mask "+maskStr(p)+"."};
+  };
+  T.bitsFromSubnets=function(){
+    var cls=pick([[24,[192,168,rnd(0,255),0]],[16,[172,rnd(16,31),0,0]],[8,[10,0,0,0]]]);
+    var n=rnd(3,60), bits=0; while(Math.pow(2,bits)<n) bits++;
+    var ask=pick(["bits","prefix","mask"]);
+    var base=cls[1].join('.')+"/"+cls[0], np=cls[0]+bits;
+    var q,c,w,label;
+    if(ask==="bits"){ c=bits; w=[bits+1,bits-1,bits+2,Math.max(1,bits-2)]; q="How many bits must be <b>borrowed</b> from <b class='mono'>"+base+"</b> to create at least <b>"+n+" subnets</b>?"; label="Given network + subnets needed → bits borrowed"; }
+    else if(ask==="prefix"){ c="/"+np; w=["/"+(np+1),"/"+(np-1),"/"+(np+2),"/"+(np-2)]; q="<b class='mono'>"+base+"</b> is split into at least <b>"+n+" equal subnets</b>. What is the <b>new prefix</b>?"; label="Given network + subnets needed → new prefix"; }
+    else { c=maskStr(np); w=[maskStr(np+1),maskStr(np-1),maskStr(np+2),maskStr(np-2)]; q="<b class='mono'>"+base+"</b> is split into at least <b>"+n+" equal subnets</b>. What is the new <b>subnet mask</b>?"; label="Given network + subnets needed → new mask"; }
+    return {cat:"size",label:label,q:q,b:build(c,w),
+      why:"Smallest n with 2^n ≥ "+n+": n = "+bits+" (2^"+bits+" = "+Math.pow(2,bits)+(bits>1?", but 2^"+(bits-1)+" = "+Math.pow(2,bits-1)+" is too few":"")+"). New prefix = "+cls[0]+" + "+bits+" = /"+np+" = "+maskStr(np)+"."};
+  };
+  T.subnetsFromPrefix=function(){
+    var cls=pick([[24,[192,168,rnd(0,255),0]],[16,[172,rnd(16,31),0,0]],[8,[10,0,0,0]]]);
+    var n=rnd(1,Math.min(7,28-cls[0])), np=cls[0]+n, base=cls[1].join('.')+"/"+cls[0];
+    var askSub=Math.random()<.5, subs=Math.pow(2,n), hosts=Math.pow(2,32-np)-2;
+    var c=askSub?subs:hosts, w=askSub?[subs*2,subs/2,subs-1,subs+1,n]:[hosts+2,hosts+1,hosts*2+2,Math.pow(2,32-np+1)-2,Math.pow(2,32-np-1)-2];
+    return {cat:"size",label:askSub?"Given network + new prefix → number of subnets":"Given network + new prefix → hosts per subnet",
+      q:"<b class='mono'>"+base+"</b> is subnetted with the new prefix <b class='mono'>/"+np+"</b>. "+(askSub?"How many <b>subnets</b> does this create?":"How many <b>usable hosts</b> does each subnet have?"),
+      b:build(c,w.filter(function(x){return x>0;}),numFiller(c)),
+      why:"Bits borrowed = "+np+" − "+cls[0]+" = "+n+", so subnets = 2^"+n+" = "+subs+". Host bits = 32 − "+np+" = "+(32-np)+", so usable hosts = 2^"+(32-np)+" − 2 = "+hosts+"."};
+  };
+  T.defaultMask=function(){
+    var cls=pick([["A",8,rnd(1,126)],["B",16,rnd(128,191)],["C",24,rnd(192,223)]]);
+    var ip=[cls[2],rnd(0,255),rnd(0,255),rnd(1,254)];
+    var b=build("/"+cls[1],["/8","/16","/24","/32","/28"]);
+    return {cat:"pm",label:"Given IP only → default (classful) prefix",q:"What is the <b>default classful prefix</b> of the address <b class='mono'>"+ip.join('.')+"</b>?",b:b,
+      why:"The first octet is "+cls[2]+", which is Class "+cls[0]+" (A: 1–127, B: 128–191, C: 192–223). Class "+cls[0]+" default mask = "+maskStr(cls[1])+" = /"+cls[1]+"."};
+  };
+  T.sameSubnet=function(){
+    var p=rnd(20,29), ip=randIp(), f=info(ip,p), st=Math.pow(2,24-8*f.oct);
+    function inSub(x){ return ((x&maskInt(p))>>>0)===f.net; }
+    var good=f.net+rnd(1,f.size-2); if(good===f.ip) good=f.net+1+((good-f.net)%(f.size-2));
+    var wrong=[f.bc+rnd(1,3), f.net-rnd(1,3), f.bc+f.block*st-rnd(1,3), f.net-f.block*st+rnd(1,3)].filter(function(x){return !inSub(x)&&x>0;});
+    var b=build(intToIp(good),wrong.map(intToIp),function(){return [intToIp(f.bc+rnd(4,9)),intToIp(f.net-rnd(4,9))];});
+    return {cat:"same",label:"Given IP + prefix → which host is in the same subnet",
+      q:"Which of these hosts is in the <b>same subnet</b> as <b class='mono'>"+ip.join('.')+"/"+p+"</b>?",b:b,
+      why:workings(f)+" So the subnet spans "+intToIp(f.net)+" – "+intToIp(f.bc)+", and only "+intToIp(good)+" falls inside."};
+  };
+  T.validHost=function(){
+    var p=rnd(20,29), ip=randIp(), f=info(ip,p), st=Math.pow(2,24-8*f.oct), net=intToIp(f.net)+"/"+p;
+    var good=f.net+rnd(2,f.size-2);
+    var b=build(intToIp(good),[intToIp(f.net),intToIp(f.bc),intToIp(f.bc+1),intToIp(f.net-1)],function(){return [intToIp(f.bc+rnd(2,5)),intToIp(f.net-rnd(2,5))];});
+    return {cat:"same",label:"Given network + prefix → which address is a valid host",
+      q:"Which of these is a <b>valid host address</b> in the subnet <b class='mono'>"+net+"</b>?",b:b,
+      why:"The subnet runs from network "+intToIp(f.net)+" to broadcast "+intToIp(f.bc)+". Neither of those two can be given to a host, and anything outside the range belongs to another subnet. Valid hosts are "+intToIp(f.first)+" – "+intToIp(f.last)+"."};
+  };
+
+  var ORDER=Object.keys(T);
+
+  /* ---------- state ---------- */
+  var LS={get:function(k,f){try{var v=localStorage.getItem(k);return v===null?f:JSON.parse(v);}catch(e){return f;}},set:function(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}};
+  var KEY="mcq_stats_v1";
+  var stats=LS.get(KEY,{ans:0,ok:0,streak:0,by:{}});
+  var filter="all", cur=null, picked=-1;
+  var $=function(id){return document.getElementById(id);};
+
+  function gen(){
+    var g=0, qn;
+    do{ qn=T[pick(ORDER)](); g++; } while(filter!=="all" && qn.cat!==filter && g<200);
+    return qn;
+  }
+
+  function renderFilters(){
+    var html='<button class="chip'+(filter==="all"?" on":"")+'" data-f="all">All types</button>';
+    Object.keys(CATS).forEach(function(c){ html+='<button class="chip'+(filter===c?" on":"")+'" data-f="'+c+'">'+CATS[c]+'</button>'; });
+    $("filters").innerHTML=html;
+    Array.prototype.forEach.call($("filters").querySelectorAll(".chip"),function(b){
+      b.onclick=function(){ filter=b.dataset.f; renderFilters(); next(); };
+    });
+  }
+
+  function renderQ(){
+    var L=["A","B","C","D"];
+    var h='<div class="problem-top"><span class="tag">'+cur.label+'</span><span class="sp"></span></div>'
+      +'<p class="given qtext">'+cur.q+'</p><div class="opts">';
+    cur.b.opts.forEach(function(o,i){
+      var cls="opt";
+      if(picked>=0){ if(i===cur.b.answer) cls+=" right"; else if(i===picked) cls+=" wrong"; }
+      h+='<button class="'+cls+'" data-i="'+i+'"'+(picked>=0?' disabled':'')+'><span class="ol">'+L[i]+'</span><span class="ot mono">'+o+'</span></button>';
+    });
+    h+='</div>';
+    if(picked>=0){
+      var ok=picked===cur.b.answer;
+      h+='<div class="result '+(ok?"ok":"no")+'"><b>'+(ok?"Correct.":"Not quite — the answer is "+L[cur.b.answer]+" ("+cur.b.opts[cur.b.answer]+").")+'</b><p>'+cur.why+'</p></div>'
+        +'<div class="checkwrap"><button class="btn pri" id="nextBtn">Next question</button></div>';
+    }
+    $("q").innerHTML=h;
+    Array.prototype.forEach.call($("q").querySelectorAll(".opt"),function(b){ b.onclick=function(){ answer(+b.dataset.i); }; });
+    if($("nextBtn")) $("nextBtn").onclick=next;
+  }
+
+  function answer(i){
+    if(picked>=0) return;
+    picked=i;
+    var ok=i===cur.b.answer;
+    stats.ans++; if(ok){stats.ok++; stats.streak++;} else stats.streak=0;
+    var by=stats.by[cur.label]||(stats.by[cur.label]={a:0,c:0}); by.a++; if(ok) by.c++;
+    LS.set(KEY,stats); renderStats(); renderQ();
+  }
+  function next(){ cur=gen(); picked=-1; renderQ(); }
+
+  function renderStats(){
+    $("stAns").textContent=stats.ans; $("stOk").textContent=stats.ok; $("stStreak").textContent=stats.streak;
+    var rows=Object.keys(stats.by).sort().map(function(k){ var b=stats.by[k]; return '<tr><td>'+k+'</td><td>'+b.c+' / '+b.a+'</td><td>'+Math.round(100*b.c/b.a)+'%</td></tr>'; }).join("");
+    $("bd").innerHTML=rows?'<table><tr><th>Question type</th><th>Correct</th><th>%</th></tr>'+rows+'</table>':'<p>Answer a few questions and your weak types will show up here.</p>';
+  }
+  $("resetStats").onclick=function(){ stats={ans:0,ok:0,streak:0,by:{}}; LS.set(KEY,stats); renderStats(); };
+
+  document.addEventListener("keydown",function(e){
+    if(e.target&&/input|textarea|select/i.test(e.target.tagName)) return;
+    if(picked<0 && e.key>="1" && e.key<="4") answer(+e.key-1);
+    else if(picked>=0 && e.key==="Enter") next();
+  });
+
+  renderFilters(); renderStats(); next();
+  window.__mcq={T:T,ORDER:ORDER};
+})();
+</script>
+<script src="../icnf102-shared/theme.js"></script>
+<script src="../shared/chrome.js" defer></script>
+</body>
+</html>
