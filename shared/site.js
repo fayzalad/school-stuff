@@ -27,6 +27,8 @@
           desc: "Traditional subnetting worked step by step. It explains the method as you solve it, not just the answer." },
         { label: "VLSM Bench", tag: "Drill", href: "icnf102-vlsm/",
           desc: "VLSM worked step by step like the 11.9.3 lab: sort largest first, size each block, lay them out with no overlaps. A fresh problem every time." },
+        { label: "VLSM Cheat Sheet", tag: "Sheet", href: "icnf102-vlsm/VLSM_Cheat_Sheet.pdf",
+          desc: "One printable A4 page: the 5-step VLSM method, block-size table, a worked A/B/C/D example and the mistakes that cost marks." },
         { label: "Subnetting MCQ Drill", tag: "Drill", href: "icnf102-subnet-mcq/",
           desc: "Endless multiple-choice subnetting in every given/asked combination: IP + prefix, IP + mask, prefix only, hosts needed. Working shown after each answer, with accuracy by type." },
         { label: "Subnetting Long Questions", tag: "Exam", href: "icnf102-subnet-exam/",
