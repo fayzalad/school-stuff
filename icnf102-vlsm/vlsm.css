@@ -9,11 +9,3 @@
 @media (max-width:560px){
   .rowlbl.wide{flex-direction:row;gap:8px;align-items:baseline;min-width:100%}
 }
-
-.howto{margin:8px 0 10px;padding:10px 14px 10px 30px;background:var(--code);border:1px solid var(--line);border-radius:8px;font-size:.93rem}
-.howto li{margin:4px 0}
-details.rowhelp{flex-basis:100%;width:100%;margin-top:8px;border:1px dashed var(--line);border-radius:8px;background:var(--card)}
-details.rowhelp>summary{cursor:pointer;padding:8px 12px;font:600 .84rem var(--ui);color:var(--accent);min-height:36px}
-details.rowhelp>div{padding:0 14px 10px}
-details.rowhelp p{margin:6px 0}
-.step>details.rowhelp{margin-top:4px}

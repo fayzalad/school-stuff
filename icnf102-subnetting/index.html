@@ -177,6 +177,53 @@
     return fb;
   }
 
+
+  /* ---------- teaching text ---------- */
+  function maskWork(p){
+    var full=Math.floor(p/8), rem=p%8, val=rem?256-Math.pow(2,8-rem):0;
+    var t='/'+p+' means '+p+' one-bits: '+full+' full octet'+(full===1?'':'s')+' of 255';
+    if(rem){ var bits=[],b=128; for(var k=0;k<rem;k++){ bits.push(b); b/=2; } t+=', plus '+rem+' bit'+(rem>1?'s':'')+' in the next octet ('+bits.join(' + ')+' = '+val+')'; }
+    return t+'. Every octet after that is 0, so the mask is <b>'+prefixToMask(p)+'</b>.';
+  }
+  function ladderN(upto){ var o=[]; for(var k=1;k<=upto;k++) o.push('n = '+k+': 2<sup>'+k+'</sup> = '+Math.pow(2,k)); return o.join(' &nbsp;|&nbsp; '); }
+  function classOf(p){ var f=+p.base.split('.')[0]; return f<128?'A (1&ndash;127)':f<192?'B (128&ndash;191)':'C (192&ndash;223)'; }
+  function exampleMask(p){
+    // a worked example that is never the answer to the current problem
+    return p.newPrefix===26 ? '/27 = 8 + 8 + 8 + 3 &rarr; 255.255.255.<i>x</i>, where the 3 extra bits give 128 + 64 + 32 = 224 &rarr; <span class="mono">255.255.255.224</span>'
+                            : '/26 = 8 + 8 + 8 + 2 &rarr; 255.255.255.<i>x</i>, where the 2 extra bits give 128 + 64 = 192 &rarr; <span class="mono">255.255.255.192</span>';
+  }
+  function details(open,title,body){ return '<details class="rowhelp"'+(open?' open':'')+'><summary>'+title+'</summary><div>'+body+'</div></details>'; }
+  function help1(p){
+    if(STATE.checked) return details(true,'Working','<p>Need &ge; '+p.requiredSubnets+' subnets. '+ladderN(p.bitsNeeded)+' &rarr; n = <b>'+p.bitsNeeded+'</b> is the first with 2<sup>n</sup> &ge; '+p.requiredSubnets+' ('+Math.pow(2,p.bitsNeeded)+' &ge; '+p.requiredSubnets+').</p>');
+    return details(false,'Stuck? How to find n','<p>You need at least <b>'+p.requiredSubnets+'</b> subnets. Try n = 1, 2, 3&hellip; and work out 2<sup>n</sup> each time, until it reaches '+p.requiredSubnets+'.'
+      +(p.bitsNeeded>1?' Already ruled out: '+ladderN(p.bitsNeeded-1)+'. So the very next n is the one.':' Start at n = 1 and see whether 2<sup>n</sup> is already enough.')+'</p>');
+  }
+  function help2(p){
+    if(STATE.checked) return details(true,'Working','<p>First octet of '+p.base+' is '+p.base.split('.')[0]+' &rarr; Class '+classOf(p)+', default prefix /'+p.defaultPrefix+'.</p>'
+      +'<p><b>New prefix</b> = '+p.defaultPrefix+' + '+p.bitsNeeded+' = <b>/'+p.newPrefix+'</b>.</p><p><b>Mask:</b> '+maskWork(p.newPrefix)+'</p>');
+    return details(false,'Stuck? How to find the prefix and mask','<p><b>New prefix</b> = the default prefix of the address class + the n you just found. Class from the first octet: A 1&ndash;127 (/8), B 128&ndash;191 (/16), C 192&ndash;223 (/24). The given address starts with <b>'+p.base.split('.')[0]+'</b>.</p>'
+      +'<p><b>Mask</b>: write that many 1-bits, 8 to an octet &mdash; full octets are 255, a partial octet uses 128, 192, 224, 240, 248 or 252, the rest are 0. Example: '+exampleMask(p)+'.</p>');
+  }
+  function help3(p){
+    var hb=32-p.newPrefix;
+    if(STATE.checked) return details(true,'Working','<p>Host bits = 32 &minus; '+p.newPrefix+' = <b>'+hb+'</b>. Usable hosts = 2<sup>'+hb+'</sup> &minus; 2 = '+Math.pow(2,hb)+' &minus; 2 = <b>'+p.hostsPerSubnet+'</b>.</p>'
+      +'<p>Fit check: '+p.hostsPerSubnet+' &ge; '+p.requiredHosts+' &check;</p><p>Total subnets = 2<sup>n</sup> = 2<sup>'+p.bitsNeeded+'</sup> = <b>'+p.totalSubnets+'</b> (you only need '+p.requiredSubnets+', the rest are spare).</p>');
+    return details(false,'Stuck? How to find hosts and total subnets','<p><b>Host bits</b> = 32 &minus; the new prefix (whatever is left after the network and subnet bits). <b>Usable hosts</b> = 2<sup>host bits</sup> &minus; 2, because the network and broadcast addresses can\'t be used. Then check the answer is at least <b>'+p.requiredHosts+'</b>.</p>'
+      +'<p><b>Total subnets</b> = 2<sup>n</sup> for the n you borrowed in step 1.</p>');
+  }
+  function help4(p){
+    var inc=p.increment;
+    if(STATE.checked){
+      var s0=p.subnets[0], s1=p.subnets[1];
+      return details(true,'Working','<p><b>Block size</b> = 2<sup>'+(32-p.newPrefix)+'</sup> = '+inc+' (also usable hosts + 2 = '+(p.hostsPerSubnet+2)+').</p>'
+        +'<p><b>Subnet 1:</b> network = the given address <b>'+s0.network+'</b>; first usable = +1 = <b>'+s0.first+'</b>; broadcast = network + '+inc+' &minus; 1 = <b>'+s0.broadcast+'</b>; last usable = broadcast &minus; 1 = <b>'+s0.last+'</b>.</p>'
+        +'<p><b>Subnet 2:</b> network = '+s0.network+' + '+inc+' = <b>'+s1.network+'</b>; first usable = <b>'+s1.first+'</b>; broadcast = <b>'+s1.broadcast+'</b>; last usable = <b>'+s1.last+'</b>.</p>');
+    }
+    return details(false,'Stuck? How to find the subnet addresses','<p><b>Block size</b> = 2<sup>host bits</sup> (that is usable hosts + 2). Subnet 1\'s network is the address you were given. Subnet 2\'s network = subnet 1\'s network + the block size. '
+      +(inc>=256?'The block size here is '+inc+', which is 256 or more, so it is added to the octet to the left (256 = +1 in the 3rd octet, 512 = +2, and so on). ':'The block size here only changes the last number. ')+'</p>'
+      +'<p><b>First usable</b> = network + 1. <b>Broadcast</b> = network + block size &minus; 1 (the address just before the next network). <b>Last usable</b> = broadcast &minus; 1.</p>');
+  }
+
   function render(){
     var p = STATE.problem, a = STATE.answers;
     var fb = STATE.checked ? grade() : null;
@@ -195,27 +242,32 @@
 
       + '<div class="step"><div class="step-h"><span class="n">1</span><h3>How many bits do you need to borrow?</h3></div>'
       + '<p class="explain">Subnetting borrows bits from the host portion. Each borrowed bit doubles the number of subnets you can make, so find the smallest n where 2<sup>n</sup> is at least the number of subnets you need.</p>'
+      + '<ul class="howto"><li><b>n</b>: the smallest number where 2<sup>n</sup> is at least the subnets needed.</li></ul>'
       + (ladderRows ? '<div class="ladder">'+esc(ladderRows).replace(/\n/g,'<br>')+'</div>' : '')
-      + '<div class="fields">' + fieldHtml("n","Bits to borrow (n)", a.n, "sm", fb && fb.n) + '</div></div>'
+      + '<div class="fields">' + fieldHtml("n","Bits to borrow (n)", a.n, "sm", fb && fb.n) + '</div>' + help1(p) + '</div>'
 
       + '<div class="step"><div class="step-h"><span class="n">2</span><h3>New prefix and subnet mask</h3></div>'
       + '<p class="explain">The new prefix length is the default prefix ('+ '/'+p.defaultPrefix +') plus the bits you just borrowed. Convert that prefix length into a dotted-decimal mask.</p>'
+      + '<ul class="howto"><li><b>New prefix</b> = default prefix + n. Class A /8, B /16, C /24 (first octet 1&ndash;127, 128&ndash;191, 192&ndash;223).</li>'
+      + '<li><b>Subnet mask</b>: turn the prefix into 1-bits, 8 per octet. Example: '+exampleMask(p)+'. Partial-octet values: 1 bit = 128, 2 = 192, 3 = 224, 4 = 240, 5 = 248, 6 = 252.</li></ul>'
       + '<div class="fields">'
         + fieldHtml("newPrefix","New prefix (just the number)", a.newPrefix, "sm", fb && fb.newPrefix)
         + fieldHtml("newMask","Subnet mask", a.newMask, "ip", fb && fb.newMask)
-      + '</div></div>'
+      + '</div>' + help2(p) + '</div>'
 
       + '<div class="step"><div class="step-h"><span class="n">3</span><h3>Hosts per subnet, and how many subnets this makes</h3></div>'
       + '<p class="explain">Whatever bits are left after the new prefix belong to hosts. Usable hosts = 2<sup>host bits</sup> − 2 (the all-zeros network address and all-ones broadcast address are reserved and not usable). Then check it fits: your usable hosts must be at least the <b>'+p.requiredHosts.toLocaleString("en-US")+'</b> hosts the question asks for. Borrowing n bits always creates exactly 2<sup>n</sup> subnets, whether or not you need all of them.</p>'
+      + '<ul class="howto"><li><b>Usable hosts</b> = 2<sup>host bits</sup> &minus; 2, where host bits = 32 &minus; new prefix.</li><li><b>Total subnets</b> = 2<sup>n</sup>.</li></ul>'
       + '<div class="fields">'
         + fieldHtml("hosts","Usable hosts / subnet", a.hosts, "sm", fb && fb.hosts)
         + fieldHtml("total","Total subnets created", a.total, "sm", fb && fb.total)
-      + '</div></div>'
+      + '</div>' + help3(p) + '</div>'
 
       + '<div class="step"><div class="step-h"><span class="n">4</span><h3>Work out the first two subnets</h3></div>'
       + '<p class="explain">The first subnet starts at the given network address. Every next subnet\'s network address is the previous one plus the block size (the increment) — the same number as "usable hosts + 2" from step 3. Within each subnet: first usable = network + 1, broadcast = the last address in the block, last usable = broadcast − 1.</p>'
       + subrow(0, a.sub0, fb)
       + subrow(1, a.sub1, fb)
+      + help4(p)
       + '</div>'
 
       + '<div class="checkwrap"><button class="btn pri" id="checkBtn"'+(STATE.checked?' disabled':'')+'>Check my work</button>'
