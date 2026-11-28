@@ -258,7 +258,10 @@
     Object.keys(full).forEach(function(k){
       if(STATE.revealed) out[k] = full[k];
       else if(g[k] === true) out[k] = full[k];
-      else if(g[k] === false) out[k] = { ok:false, text:"not quite, have another go" };
+      else if(g[k] === false){
+        var val = String(ansOf(k)||"").trim(), bad = /^\d+(\.\d+){3}$/.test(val) && val.split(".").some(function(x){ return +x > 255; });
+        out[k] = { ok:false, text: bad ? "not a valid address: each number can only be 0 to 255. After 255 it rolls over to 0 and the number to its left goes up by 1." : "not quite, have another go" };
+      }
     });
     return out;
   }

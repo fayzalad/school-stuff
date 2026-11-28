@@ -255,7 +255,10 @@
     Object.keys(full).forEach(function(k){
       if(STATE.revealed) out[k] = full[k];
       else if(g[k] === true) out[k] = full[k];
-      else if(g[k] === false) out[k] = { ok:false, text:"not quite, have another go" };
+      else if(g[k] === false){
+        var val = String(ansOf(k)||"").trim(), bad = /^\d+(\.\d+){3}$/.test(val) && val.split(".").some(function(x){ return +x > 255; });
+        out[k] = { ok:false, text: bad ? "not a valid address: each number can only be 0 to 255. After 255 it rolls over to 0 and the number to its left goes up by 1." : "not quite, have another go" };
+      }
     });
     return out;
   }
@@ -328,9 +331,9 @@
      + '</div>'
 
      + '<div class="step"><div class="step-h"><span class="n">4</span><h3>What is left?</h3></div>'
-     + '<p class="explain">The first address after the last broadcast is where the next subnet would start. Everything from there to the end of the /24 is still free.</p>'
+     + '<p class="explain">The first address after the last broadcast is where the next subnet would start. Everything from there to the end of the /24 is still free. (If the whole /24 is used up, the first unused address is the start of the next /24.)</p>'
      + '<div class="fields">'+field("nextFree","First unused address",a.nextFree,"ip",fb&&fb.nextFree)+'</div>'
-     + '<details class="rowhelp"'+(STATE.checked?' open':'')+'><summary>'+(STATE.checked?'Working':'Stuck? How to find it')+'</summary><div><p>'+(STATE.checked?'Last subnet ('+esc(p.rows[p.rows.length-1].name)+') broadcast '+p.rows[p.rows.length-1].broadcast+' + 1 = <b>'+p.nextFree+'</b>. Blocks used: '+p.used+' of 256 addresses.':'Take the broadcast address of the last subnet and add 1.')+'</p></div></details></div>'
+     + '<details class="rowhelp"'+(STATE.checked?' open':'')+'><summary>'+(STATE.checked?'Working':'Stuck? How to find it')+'</summary><div><p>'+(STATE.checked?'Last subnet ('+esc(p.rows[p.rows.length-1].name)+') broadcast '+p.rows[p.rows.length-1].broadcast+' + 1 = <b>'+p.nextFree+'</b>. Blocks used: '+p.used+' of 256 addresses.'+(/\.255$/.test(p.rows[p.rows.length-1].broadcast)?' The broadcast ends in 255, so adding 1 rolls over: the last number becomes 0 and the number to its left goes up by 1. That means the whole /24 is used and the next free address is the start of the next /24.':''):'Take the broadcast address of the last subnet and add 1. Careful if it ends in 255: an address number can never be 256. 255 + 1 rolls over to 0 and the number on its left goes up by 1 (for example 172.16.9.255 + 1 = 172.16.10.0).')+'</p></div></details></div>'
 
      + '<div class="checkwrap"><button class="btn pri" id="checkBtn"'+(STATE.checked?' disabled':'')+'>Check my answers</button>'
       + '<button class="btn sm" id="revealBtn"'+(STATE.revealed?' disabled':'')+'>Show all answers</button></div>'
