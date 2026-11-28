@@ -199,28 +199,33 @@
 
   /* ---------- teaching text ---------- */
   function maskWork(p){
-    var oct=[], bin=[], lines=[];
+    var PV=[128,64,32,16,8,4,2,1], oct=[], blocks=[];
     for(var i=0;i<4;i++){
-      var bits=Math.min(8,Math.max(0,p-8*i)), s='', vals=[], sum=0, k;
-      for(k=0;k<8;k++) s += k<bits ? '1' : '0';
-      for(k=0;k<bits;k++){ vals.push(128>>k); sum += 128>>k; }
-      bin.push(s); oct.push(sum);
-      lines.push('<span class="mono">'+s+'</span> = '+(vals.length ? vals.join(' + ')+' = ' : '')+'<b>'+sum+'</b>');
+      var bits=Math.min(8,Math.max(0,p-8*i)), sum=0, top='', bot='', vals=[], k;
+      for(k=0;k<8;k++){
+        var on = k<bits;
+        if(on){ sum += PV[k]; vals.push(PV[k]); }
+        top += '<td>'+PV[k]+'</td>';
+        bot += '<td class="'+(on?'on':'off')+'">'+(on?1:0)+'</td>';
+      }
+      oct.push(sum);
+      blocks.push('<div class="oct"><div class="octlbl">Group '+(i+1)+'</div><table class="bits"><tr class="pv">'+top+'</tr><tr>'+bot+'</tr></table>'
+        + '<div class="octsum">'+(vals.length ? vals.join(' + ')+' = ' : 'nothing counted = ')+'<b>'+sum+'</b></div></div>');
     }
-    return '/'+p+' means '+p+' one-bits then '+(32-p)+' zero-bits, in 4 groups of 8: <span class="mono">'+bin.join('.')+'</span>. '
-      + 'Turn each group into a number by adding the place values (128, 64, 32, 16, 8, 4, 2, 1) that sit under each 1:<br>'
-      + lines.join('<br>') + '<br>So the mask is <b>'+oct.join('.')+'</b>.';
+    return '<div class="maskwork"><p>/'+p+' means '+p+' ones, then '+(32-p)+' zeros, split into 4 groups of 8. In every group the eight slots are worth 128, 64, 32, 16, 8, 4, 2, 1 (left to right). '
+      + 'A <b>1</b> means <i>count</i> that slot; a <b>0</b> means <i>skip</i> it. Add up the slots you counted:</p>'
+      + '<div class="octs">'+blocks.join('')+'</div><p>So the mask is <b>'+oct.join('.')+'</b>.</p></div>';
   }
   function exPrefix(p){ var used={}; p.rows.forEach(function(r){ used[r.prefix]=1; }); var c=[26,27,25,28,29,22].filter(function(x){ return !used[x]; }); return c[0]||22; }
   function ladder(upto){ var o=[]; for(var h=2;h<=upto;h++) o.push('h = '+h+': 2<sup>'+h+'</sup> &minus; 2 = '+(Math.pow(2,h)-2)); return o.join(' &nbsp;|&nbsp; '); }
   function hint2(r){
     return '<p>You need at least <b>'+r.hosts+'</b> hosts. Try host bits h = 2, 3, 4&hellip; and work out 2<sup>h</sup> &minus; 2 each time, until it reaches '+r.hosts+'.'
       + (r.hostBits>2 ? ' Already ruled out: '+ladder(r.hostBits-1)+'. So the very next h is the one.' : ' h = 2 (2 usable hosts) is the smallest block, and it is enough.')
-      + '</p><p><b>Prefix</b> = 32 &minus; h. &nbsp;<b>Mask</b>: write that many 1s, then 0s, across 32 bits in four groups of 8 (a /8 would be 11111111.00000000.00000000.00000000). Then turn each group into a number by adding the place values 128, 64, 32, 16, 8, 4, 2, 1 that sit under each 1. Shortcut for a partly-filled group: 1 one = 128, 2 = 192, 3 = 224, 4 = 240, 5 = 248, 6 = 252; a full group is 255, an empty one is 0. &nbsp;<b>Usable hosts</b> = 2<sup>h</sup> &minus; 2 for the same h.</p>';
+      + '</p><p><b>Prefix</b> = 32 &minus; h. &nbsp;<b>Mask</b>: write that many 1s, then 0s, across 32 bits in four groups of 8 (a /8 would be 11111111.00000000.00000000.00000000). Each group of 8 has eight slots worth 128, 64, 32, 16, 8, 4, 2, 1 (left to right). A 1 means <i>count</i> that slot, a 0 means <i>skip</i> it. Add up the slots you counted. Example: 10100000 counts 128 and 32, so it is 128 + 32 = 160. Shortcut for a partly-filled group: 1 one = 128, 2 = 192, 3 = 224, 4 = 240, 5 = 248, 6 = 252; a full group is 255, an empty one is 0. &nbsp;<b>Usable hosts</b> = 2<sup>h</sup> &minus; 2 for the same h.</p>';
   }
   function work2(r){
     return '<p>Need &ge; '+r.hosts+' hosts. '+ladder(r.hostBits)+' &rarr; h = <b>'+r.hostBits+'</b> is the first that reaches '+r.hosts+' ('+r.usable+' &ge; '+r.hosts+').</p>'
-      + '<p><b>Prefix</b> = 32 &minus; '+r.hostBits+' = <b>/'+r.prefix+'</b>.</p><p><b>Mask:</b> '+maskWork(r.prefix)+'</p>'
+      + '<p><b>Prefix</b> = 32 &minus; '+r.hostBits+' = <b>/'+r.prefix+'</b>.</p><p><b>Mask:</b></p>'+maskWork(r.prefix)
       + '<p><b>Usable hosts</b> = 2<sup>'+r.hostBits+'</sup> &minus; 2 = '+r.block+' &minus; 2 = <b>'+r.usable+'</b>.</p>';
   }
   function hint3(i,p){
@@ -298,7 +303,7 @@
      + '<div class="step"><div class="step-h"><span class="n">2</span><h3>Size each block</h3></div>'
      + '<p class="explain">For each subnet (shown in the correct order) find the smallest host bits h where 2<sup>h</sup> &minus; 2 is at least the hosts needed. Then prefix = 32 &minus; h, convert it to a mask, and write down the usable hosts that block gives you.</p>'
      + '<ul class="howto"><li><b>Prefix</b> = 32 &minus; h, where h is the smallest number of host bits with 2<sup>h</sup> &minus; 2 &ge; hosts needed.</li>'
-       + '<li><b>Subnet mask</b>: write the prefix as that many 1s then 0s across 32 bits, in four groups of 8. Turn each group into a number by adding the place values (128, 64, 32, 16, 8, 4, 2, 1) that sit under each 1. Worked example: '+maskWork(exPrefix(p))+' Shortcut for a partly-filled group: 1 one = 128, 2 = 192, 3 = 224, 4 = 240, 5 = 248, 6 = 252.</li>'
+       + '<li><b>Subnet mask</b>: write the prefix as that many 1s then 0s across 32 bits, in four groups of 8. Each group of 8 has eight slots worth 128, 64, 32, 16, 8, 4, 2, 1 (left to right). A 1 means <i>count</i> that slot, a 0 means <i>skip</i> it. Add up the slots you counted. Example: 10100000 counts 128 and 32, so it is 128 + 32 = 160. Worked example: '+maskWork(exPrefix(p))+' Shortcut for a partly-filled group: 1 one = 128, 2 = 192, 3 = 224, 4 = 240, 5 = 248, 6 = 252.</li>'
        + '<li><b>Usable hosts</b> = 2<sup>h</sup> &minus; 2 (take away the network address and the broadcast address).</li></ul>'
      + p.rows.map(function(r,i){
          return '<div class="subrow">'+rowTitle(r)

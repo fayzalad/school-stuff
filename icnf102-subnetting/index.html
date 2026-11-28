@@ -199,17 +199,22 @@
 
   /* ---------- teaching text ---------- */
   function maskWork(p){
-    var oct=[], bin=[], lines=[];
+    var PV=[128,64,32,16,8,4,2,1], oct=[], blocks=[];
     for(var i=0;i<4;i++){
-      var bits=Math.min(8,Math.max(0,p-8*i)), s='', vals=[], sum=0, k;
-      for(k=0;k<8;k++) s += k<bits ? '1' : '0';
-      for(k=0;k<bits;k++){ vals.push(128>>k); sum += 128>>k; }
-      bin.push(s); oct.push(sum);
-      lines.push('<span class="mono">'+s+'</span> = '+(vals.length ? vals.join(' + ')+' = ' : '')+'<b>'+sum+'</b>');
+      var bits=Math.min(8,Math.max(0,p-8*i)), sum=0, top='', bot='', vals=[], k;
+      for(k=0;k<8;k++){
+        var on = k<bits;
+        if(on){ sum += PV[k]; vals.push(PV[k]); }
+        top += '<td>'+PV[k]+'</td>';
+        bot += '<td class="'+(on?'on':'off')+'">'+(on?1:0)+'</td>';
+      }
+      oct.push(sum);
+      blocks.push('<div class="oct"><div class="octlbl">Group '+(i+1)+'</div><table class="bits"><tr class="pv">'+top+'</tr><tr>'+bot+'</tr></table>'
+        + '<div class="octsum">'+(vals.length ? vals.join(' + ')+' = ' : 'nothing counted = ')+'<b>'+sum+'</b></div></div>');
     }
-    return '/'+p+' means '+p+' one-bits then '+(32-p)+' zero-bits, in 4 groups of 8: <span class="mono">'+bin.join('.')+'</span>. '
-      + 'Turn each group into a number by adding the place values (128, 64, 32, 16, 8, 4, 2, 1) that sit under each 1:<br>'
-      + lines.join('<br>') + '<br>So the mask is <b>'+oct.join('.')+'</b>.';
+    return '<div class="maskwork"><p>/'+p+' means '+p+' ones, then '+(32-p)+' zeros, split into 4 groups of 8. In every group the eight slots are worth 128, 64, 32, 16, 8, 4, 2, 1 (left to right). '
+      + 'A <b>1</b> means <i>count</i> that slot; a <b>0</b> means <i>skip</i> it. Add up the slots you counted:</p>'
+      + '<div class="octs">'+blocks.join('')+'</div><p>So the mask is <b>'+oct.join('.')+'</b>.</p></div>';
   }
   function ladderN(upto){ var o=[]; for(var k=1;k<=upto;k++) o.push('n = '+k+': 2<sup>'+k+'</sup> = '+Math.pow(2,k)); return o.join(' &nbsp;|&nbsp; '); }
   function classOf(p){ var f=+p.base.split('.')[0]; return f<128?'A (1&ndash;127)':f<192?'B (128&ndash;191)':'C (192&ndash;223)'; }
@@ -222,9 +227,9 @@
   }
   function help2(p){
     if(STATE.checked) return details(true,'Working','<p>First octet of '+p.base+' is '+p.base.split('.')[0]+' &rarr; Class '+classOf(p)+', default prefix /'+p.defaultPrefix+'.</p>'
-      +'<p><b>New prefix</b> = '+p.defaultPrefix+' + '+p.bitsNeeded+' = <b>/'+p.newPrefix+'</b>.</p><p><b>Mask:</b> '+maskWork(p.newPrefix)+'</p>');
+      +'<p><b>New prefix</b> = '+p.defaultPrefix+' + '+p.bitsNeeded+' = <b>/'+p.newPrefix+'</b>.</p><p><b>Mask:</b></p>'+maskWork(p.newPrefix));
     return details(false,'Stuck? How to find the prefix and mask','<p><b>New prefix</b> = the default prefix of the address class + the n you just found. Class from the first octet: A 1&ndash;127 (/8), B 128&ndash;191 (/16), C 192&ndash;223 (/24). The given address starts with <b>'+p.base.split('.')[0]+'</b>.</p>'
-      +'<p><b>Mask</b>: write that many 1s, then 0s, across 32 bits in four groups of 8 (a /8 would be 11111111.00000000.00000000.00000000). Then turn each group into a number by adding the place values 128, 64, 32, 16, 8, 4, 2, 1 that sit under each 1. Shortcut for a partly-filled group: 1 one = 128, 2 = 192, 3 = 224, 4 = 240, 5 = 248, 6 = 252; a full group is 255, an empty one is 0. Worked example: '+maskWork(exPrefix(p))+'</p>');
+      +'<p><b>Mask</b>: write that many 1s, then 0s, across 32 bits in four groups of 8 (a /8 would be 11111111.00000000.00000000.00000000). Each group of 8 has eight slots worth 128, 64, 32, 16, 8, 4, 2, 1 (left to right). A 1 means <i>count</i> that slot, a 0 means <i>skip</i> it. Add up the slots you counted. Example: 10100000 counts 128 and 32, so it is 128 + 32 = 160. Shortcut for a partly-filled group: 1 one = 128, 2 = 192, 3 = 224, 4 = 240, 5 = 248, 6 = 252; a full group is 255, an empty one is 0. Worked example:</p>'+maskWork(exPrefix(p)));
   }
   function help3(p){
     var hb=32-p.newPrefix;
@@ -303,7 +308,7 @@
       + '<div class="step"><div class="step-h"><span class="n">2</span><h3>New prefix and subnet mask</h3></div>'
       + '<p class="explain">The new prefix length is the default prefix ('+ '/'+p.defaultPrefix +') plus the bits you just borrowed. Convert that prefix length into a dotted-decimal mask.</p>'
       + '<ul class="howto"><li><b>New prefix</b> = default prefix + n. Class A /8, B /16, C /24 (first octet 1&ndash;127, 128&ndash;191, 192&ndash;223).</li>'
-      + '<li><b>Subnet mask</b>: write the prefix as that many 1s then 0s across 32 bits, in four groups of 8. Turn each group into a number by adding the place values (128, 64, 32, 16, 8, 4, 2, 1) that sit under each 1. Worked example: '+maskWork(exPrefix(p))+' Shortcut for a partly-filled group: 1 one = 128, 2 = 192, 3 = 224, 4 = 240, 5 = 248, 6 = 252.</li></ul>'
+      + '<li><b>Subnet mask</b>: write the prefix as that many 1s then 0s across 32 bits, in four groups of 8. Each group of 8 has eight slots worth 128, 64, 32, 16, 8, 4, 2, 1 (left to right). A 1 means <i>count</i> that slot, a 0 means <i>skip</i> it. Add up the slots you counted. Example: 10100000 counts 128 and 32, so it is 128 + 32 = 160. Worked example: '+maskWork(exPrefix(p))+' Shortcut for a partly-filled group: 1 one = 128, 2 = 192, 3 = 224, 4 = 240, 5 = 248, 6 = 252.</li></ul>'
       + '<div class="fields">'
         + fieldHtml("newPrefix","New prefix (25 or /25)", a.newPrefix, "sm", fb && fb.newPrefix)
         + fieldHtml("newMask","Subnet mask (decimal or binary)", a.newMask, "ip", fb && fb.newMask)
