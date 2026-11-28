@@ -152,6 +152,23 @@
 
   /* ---------- grading ---------- */
   function normOrder(s){ return String(s||"").toUpperCase().replace(/[^A-E]/g,""); }
+  
+  /* accept "25" or "/25"; accept a mask as dotted decimal or dotted binary */
+  function parsePrefix(s){
+    var t = String(s==null?"":s).trim().replace(/^\//,"").trim();
+    return /^\d{1,2}$/.test(t) ? parseInt(t,10) : NaN;
+  }
+  function parseMaskAny(s){
+    var t = String(s==null?"":s).trim();
+    var dec = parseIp(t);
+    if(dec !== null) return dec;
+    var parts = t.split(/[.\s]+/);
+    if(parts.length===4 && parts.every(function(x){ return /^[01]{8}$/.test(x); }))
+      return parts.map(function(x){ return parseInt(x,2); }).join('.');
+    return null;
+  }
+  function isBinaryMask(s){ return /^[01]{8}([.\s]+[01]{8}){3}$/.test(String(s||"").trim()); }
+
   function grade(){
     var p=STATE.problem, a=STATE.answers, fb={};
     var o = normOrder(a.order);
@@ -159,8 +176,8 @@
     p.rows.forEach(function(r,i){
       var x=a.rows[i];
       function chk(k,got,want,label){ fb[k+i]={ ok:got===want, text:got===want?"correct":"should be "+label }; }
-      chk("prefix", parseInt(x.prefix,10), r.prefix, "/"+r.prefix);
-      chk("mask", parseIp(x.mask), r.mask, r.mask);
+      chk("prefix", parsePrefix(x.prefix), r.prefix, "/"+r.prefix);
+      chk("mask", parseMaskAny(x.mask), r.mask, r.mask); if(fb["mask"+i].ok && isBinaryMask(x.mask)) fb["mask"+i].text = "correct = "+r.mask;
       chk("usable", parseInt(x.usable,10), r.usable, String(r.usable));
       chk("network", parseIp(x.network), r.network, r.network);
       chk("first", parseIp(x.first), r.first, r.first);
@@ -241,8 +258,8 @@
        + '<li><b>Usable hosts</b> = 2<sup>h</sup> &minus; 2 (take away the network address and the broadcast address).</li></ul>'
      + p.rows.map(function(r,i){
          return '<div class="subrow">'+rowTitle(r)
-           + field("prefix"+i,"Prefix (number)",a.rows[i].prefix,"sm",fb&&fb["prefix"+i])
-           + field("mask"+i,"Subnet mask",a.rows[i].mask,"ip",fb&&fb["mask"+i])
+           + field("prefix"+i,"Prefix (25 or /25)",a.rows[i].prefix,"sm",fb&&fb["prefix"+i])
+           + field("mask"+i,"Subnet mask (decimal or binary)",a.rows[i].mask,"ip",fb&&fb["mask"+i])
            + field("usable"+i,"Usable hosts",a.rows[i].usable,"sm",fb&&fb["usable"+i])
            + help(2,i,p) + '</div>';
        }).join("")
