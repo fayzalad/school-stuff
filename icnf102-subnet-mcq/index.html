@@ -186,6 +186,14 @@ Subnets: borrowing n bits makes 2^n subnets.</div>
     return {cat:"size",label:label,q:q,b:build(c,w),
       why:"Smallest n with 2^n ≥ "+n+": n = "+bits+" (2^"+bits+" = "+Math.pow(2,bits)+(bits>1?", but 2^"+(bits-1)+" = "+Math.pow(2,bits-1)+" is too few":"")+"). New prefix = "+cls[0]+" + "+bits+" = /"+np+" = "+maskStr(np)+"."};
   };
+  T.newPrefixAddr=function(){
+    var cls=pick([[24,[192,168,rnd(0,255),0]],[24,[192,168,rnd(0,255),0]],[16,[172,rnd(16,31),0,0]],[8,[10,0,0,0]]]);
+    var avail=Math.min(8,30-cls[0]), n=rnd(1,avail), lo=Math.pow(2,n-1)+1, subs=rnd(lo,Math.pow(2,n)), np=cls[0]+n;
+    var addr=cls[1].join('.'), withHosts=Math.random()<.5, hosts=Math.pow(2,32-np)-2, need=Math.max(2,Math.floor(hosts/2)+rnd(0,Math.max(0,Math.floor(hosts/2)-1)));
+    var q="You must subnet the address <b class='mono'>"+addr+"</b> into <b>"+subs+" subnets</b>"+(withHosts?", each holding at least <b>"+need+" hosts</b>":"")+". What will the <b>new prefix</b> be?";
+    return {cat:"size",label:"Given address + subnets needed → new prefix (classic)",q:q,b:build("/"+np,["/"+(np+1),"/"+(np-1),"/"+(np+2),"/"+(np-2),"/"+cls[0]]),
+      why:addr+" starts with "+cls[1][0]+", so it is Class "+(cls[0]===8?"A":cls[0]===16?"B":"C")+" with default prefix /"+cls[0]+". Smallest n with 2^n ≥ "+subs+" is "+n+", so new prefix = "+cls[0]+" + "+n+" = /"+np+"."+(withHosts?" Check the hosts fit: 2^"+(32-np)+" − 2 = "+hosts+" ≥ "+need+".":"")};
+  };
   T.subnetsFromPrefix=function(){
     var cls=pick([[24,[192,168,rnd(0,255),0]],[16,[172,rnd(16,31),0,0]],[8,[10,0,0,0]]]);
     var n=rnd(1,Math.min(7,28-cls[0])), np=cls[0]+n, base=cls[1].join('.')+"/"+cls[0];
@@ -222,7 +230,7 @@ Subnets: borrowing n bits makes 2^n subnets.</div>
       why:"The subnet runs from network "+intToIp(f.net)+" to broadcast "+intToIp(f.bc)+". Neither of those two can be given to a host, and anything outside the range belongs to another subnet. Valid hosts are "+intToIp(f.first)+" – "+intToIp(f.last)+"."};
   };
 
-  var ORDER=Object.keys(T);
+  var ORDER=Object.keys(T).concat(["newPrefixAddr","newPrefixAddr","newPrefixAddr"]);
 
   /* ---------- state ---------- */
   var LS={get:function(k,f){try{var v=localStorage.getItem(k);return v===null?f:JSON.parse(v);}catch(e){return f;}},set:function(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}};
@@ -290,7 +298,7 @@ Subnets: borrowing n bits makes 2^n subnets.</div>
   });
 
   renderFilters(); renderStats(); next();
-  window.__mcq={T:T,ORDER:ORDER};
+  window.__mcq={T:T,ORDER:Object.keys(T)};
 })();
 </script>
 <script src="../icnf102-shared/theme.js"></script>

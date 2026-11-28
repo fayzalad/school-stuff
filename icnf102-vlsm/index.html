@@ -96,9 +96,9 @@
   var BASES = [[10,11,48,0],[192,168,1,0],[192,168,10,0],[192,168,50,0],[192,168,100,0],[172,16,5,0],[172,16,20,0],[10,20,30,0]];
   var LETTERS = ["A","B","C","D","E"];
 
-  function genProblem(){
+  function genProblem(exam){
     for(;;){
-      var nLan = rnd(3,4), nWan = rnd(1,2), hosts = [], seen = {};
+      var nLan = exam?4:rnd(3,4), nWan = exam?0:rnd(1,2), hosts = [], seen = {};
       while(hosts.length < nLan){
         var h = rnd(5,110);
         if(!seen[h]){ seen[h]=1; hosts.push(h); }
@@ -141,7 +141,8 @@
     p.rows.forEach(function(){ a.rows.push({prefix:"",mask:"",usable:"",network:"",first:"",broadcast:""}); });
     return a;
   }
-  function fresh(){ var p=genProblem(); return { problem:p, answers:blank(p), checked:false, countedSolved:false }; }
+  var MODE = LS.get('vlsm_mode_v1','exam');
+  function fresh(){ var p=genProblem(MODE==='exam'); return { problem:p, answers:blank(p), checked:false, countedSolved:false }; }
   var STATE = LS.get(SESSION_KEY,null);
   if(!STATE || !STATE.problem || !STATE.problem.rows) STATE = fresh();
 
@@ -183,16 +184,16 @@
     var allOk = fb ? Object.keys(fb).every(function(k){return fb[k].ok;}) : false;
 
     var req = p.display.map(function(r){ return '<li><b>'+r.name+'</b> needs <b>'+r.hosts+'</b> hosts</li>'; }).join("");
-    req += '<li>'+(p.rows.length-p.display.length)+' point-to-point WAN link'+((p.rows.length-p.display.length)>1?"s":"")+' between routers (<b>Link 1</b>'+((p.rows.length-p.display.length)>1?', <b>Link 2</b>':'')+'), each needing <b>2</b> addresses</li>';
+    var nW=p.rows.length-p.display.length; if(nW) req += '<li>'+(p.rows.length-p.display.length)+' point-to-point WAN link'+((p.rows.length-p.display.length)>1?"s":"")+' between routers (<b>Link 1</b>'+((p.rows.length-p.display.length)>1?', <b>Link 2</b>':'')+'), each needing <b>2</b> addresses</li>';
 
     var html = ''
-     + '<div class="problem-top"><span class="tag">VLSM &middot; /24</span><span class="sp"></span><button class="btn sm" id="newProblem">New problem</button></div>'
+     + '<div class="problem-top"><span class="tag">VLSM &middot; /24</span><span class="sp"></span><button class="btn sm" id="modeBtn">'+(MODE==='exam'?'Exam style: 4 LANs':'Lab style: LANs + links')+' (switch)</button> <button class="btn sm" id="newProblem">New problem</button></div>'
      + '<h2>Given</h2>'
      + '<p class="given">You are given the network <b>'+p.base+'/24</b> and must fit all of this into it:</p>'
      + '<ul class="reqs">'+req+'</ul>'
 
      + '<div class="step"><div class="step-h"><span class="n">1</span><h3>Put the LANs in order</h3></div>'
-     + '<p class="explain">VLSM always allocates the <b>largest</b> subnet first. Type the LAN letters from most hosts to fewest (for example <span class="mono">C, A, B</span>). The WAN links need only 2 hosts, so they always go last and are already in place below.</p>'
+     + '<p class="explain">VLSM always allocates the <b>largest</b> subnet first. Type the LAN letters from most hosts to fewest (for example <span class="mono">C, A, B</span>). Any WAN links need only 2 hosts, so they always go last and are already in place below.</p>'
      + '<div class="fields">'+field("order","LANs, largest first",a.order,"ip",fb&&fb.order)+'</div></div>'
 
      + '<div class="step"><div class="step-h"><span class="n">2</span><h3>Size each block</h3></div>'
@@ -239,6 +240,7 @@
   }
 
   function wire(){
+    $("modeBtn").onclick = function(){ MODE = MODE==='exam'?'lab':'exam'; LS.set('vlsm_mode_v1',MODE); STATE=fresh(); revealed=false; saveSession(); render(); };
     $("newProblem").onclick = function(){ STATE=fresh(); revealed=false; saveSession(); render(); };
     $("checkBtn").onclick = function(){
       STATE.checked = true;
