@@ -1,0 +1,11 @@
+/* VLSM Bench: extras on top of ../icnf102-subnetting/app.css */
+.reqs{margin:6px 0 4px;padding-left:1.2em}
+.reqs li{margin:3px 0}
+.rowlbl.wide{min-width:84px;display:flex;flex-direction:column;line-height:1.2}
+.rowlbl.wide small{font:600 .74rem var(--ui);color:var(--muted)}
+.subtable td{white-space:nowrap}
+.subtable td:nth-child(2){color:inherit;font-weight:400}
+.subtable td:nth-child(5){color:var(--accent);font-weight:700}
+@media (max-width:560px){
+  .rowlbl.wide{flex-direction:row;gap:8px;align-items:baseline;min-width:100%}
+}
