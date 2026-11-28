@@ -72,3 +72,6 @@ details.rowhelp>summary{cursor:pointer;padding:8px 12px;font:600 .84rem var(--ui
 details.rowhelp>div{padding:0 14px 10px}
 details.rowhelp p{margin:6px 0}
 .step>details.rowhelp{margin-top:4px}
+
+.hint-note{color:var(--muted);font-size:.92rem;margin:10px 0 0;max-width:70ch}
+.checkwrap + .score-line,.checkwrap + .hint-note{margin-top:10px}

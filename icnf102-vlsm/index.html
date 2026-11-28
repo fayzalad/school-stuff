@@ -142,9 +142,11 @@
     return a;
   }
   var MODE = LS.get('vlsm_mode_v1','exam');
-  function fresh(){ var p=genProblem(MODE==='exam'); return { problem:p, answers:blank(p), checked:false, countedSolved:false }; }
+  function fresh(){ var p=genProblem(MODE==='exam'); return { problem:p, answers:blank(p), checked:false, revealed:false, finished:false, hasChecked:false, graded:{}, countedSolved:false }; }
   var STATE = LS.get(SESSION_KEY,null);
   if(!STATE || !STATE.problem || !STATE.problem.rows) STATE = fresh();
+  if(STATE.checked && STATE.revealed === undefined) STATE.revealed = true;
+  if(!STATE.graded) STATE.graded = {};
 
   var $ = function(id){ return document.getElementById(id); };
   function esc(s){ var d=document.createElement("div"); d.textContent=s; return d.innerHTML; }
@@ -191,7 +193,7 @@
   function field(key,label,value,kind,fb){
     var cls="field"+(kind==="sm"?" sm":kind==="ip"?" ip":"")+(fb?(fb.ok?" ok":" no"):"");
     return '<div class="'+cls+'"><label for="f_'+key+'">'+esc(label)+'</label>'
-      +'<input id="f_'+key+'" data-k="'+key+'" type="text" autocomplete="off" spellcheck="false" value="'+esc(value)+'"'+(STATE.checked?' disabled':'')+'>'
+      +'<input id="f_'+key+'" data-k="'+key+'" type="text" autocomplete="off" spellcheck="false" value="'+esc(value)+'"'+(STATE.revealed?' disabled':'')+'>'
       +'<span class="fb">'+(fb?esc(fb.text):"")+'</span></div>';
   }
 
@@ -241,8 +243,42 @@
 
   function rowTitle(r){ return '<span class="rowlbl wide">'+esc(r.name)+'<small>'+r.hosts+' hosts</small></span>'; }
 
+
+  /* ---------- check as you go ---------- */
+  function viewFb(){
+    var full = grade(), out = {}, g = STATE.graded || {};
+    Object.keys(full).forEach(function(k){
+      if(STATE.revealed) out[k] = full[k];
+      else if(g[k] === true) out[k] = full[k];
+      else if(g[k] === false) out[k] = { ok:false, text:"not quite, have another go" };
+    });
+    return out;
+  }
+  function statusHtml(){
+    var full = grade(), keys = Object.keys(full), g = STATE.graded || {}, filled = 0, right = 0, wrong = 0;
+    keys.forEach(function(k){ if(String(ansOf(k)||"").trim()) filled++; if(g[k]===true) right++; if(g[k]===false) wrong++; });
+    var empty = keys.length - filled, unchecked = filled - right - wrong;
+    if(STATE.revealed) return '<p class="score-line no">All answers are shown. Press "New problem" to try another.</p>';
+    if(STATE.finished) return '<p class="score-line ok">All '+keys.length+' answers are filled in and correct. Well done &mdash; the working is open below each part if you want to compare your method.</p>';
+    if(!STATE.hasChecked) return '<p class="hint-note">Fill in what you can and press <b>Check my answers</b>. It only marks the boxes you have filled in, and it never shows the answer: a red box just means &ldquo;try again&rdquo;. <b>Show all answers</b> reveals everything if you give up.</p>';
+    var parts = [];
+    parts.push('<b>'+right+'</b> correct');
+    parts.push('<b>'+wrong+'</b> not right yet');
+    if(unchecked) parts.push('<b>'+unchecked+'</b> filled in but not checked yet');
+    parts.push('<b>'+empty+'</b> still empty');
+    var tail = (empty===0 && wrong===0 && unchecked===0) ? '' :
+      (empty===0 ? ' Everything is filled in, but some boxes are not right yet. Fix the red ones (no answers shown) and check again.' : ' Keep going: fill in the rest, fix any red boxes, and check again.');
+    return '<p class="score-line '+(wrong?'no':'')+'">'+parts.join(' &middot; ')+'.'+tail+'</p>';
+  }
+
+  function ansOf(k){
+    var a = STATE.answers;
+    if(k === "order" || k === "nextFree") return a[k];
+    var m = /^([a-zA-Z]+?)(\d+)$/.exec(k);
+    return m ? a.rows[+m[2]][m[1]] : "";
+  }
   function render(){
-    var p=STATE.problem, a=STATE.answers, fb=STATE.checked?grade():null;
+    var p=STATE.problem, a=STATE.answers, fb = viewFb();
     var allOk = fb ? Object.keys(fb).every(function(k){return fb[k].ok;}) : false;
 
     var req = p.display.map(function(r){ return '<li><b>'+r.name+'</b> needs <b>'+r.hosts+'</b> hosts</li>'; }).join("");
@@ -291,10 +327,9 @@
      + '<div class="fields">'+field("nextFree","First unused address",a.nextFree,"ip",fb&&fb.nextFree)+'</div>'
      + '<details class="rowhelp"'+(STATE.checked?' open':'')+'><summary>'+(STATE.checked?'Working':'Stuck? How to find it')+'</summary><div><p>'+(STATE.checked?'Last subnet ('+esc(p.rows[p.rows.length-1].name)+') broadcast '+p.rows[p.rows.length-1].broadcast+' + 1 = <b>'+p.nextFree+'</b>. Blocks used: '+p.used+' of 256 addresses.':'Take the broadcast address of the last subnet and add 1.')+'</p></div></details></div>'
 
-     + '<div class="checkwrap"><button class="btn pri" id="checkBtn"'+(STATE.checked?' disabled':'')+'>Check my work</button>'
-     + (STATE.checked?'<span class="score-line '+(allOk?"ok":"no")+'">'+(allOk?"All correct.":"Some fields need another look — corrections shown above.")+'</span>':'')
-     + '<button class="btn sm" id="revealBtn">'+(revealed?"Hide full table":"Reveal full table")+'</button></div>'
-     + (revealed?tableHtml(p):'');
+     + '<div class="checkwrap"><button class="btn pri" id="checkBtn"'+(STATE.checked?' disabled':'')+'>Check my answers</button>'
+      + '<button class="btn sm" id="revealBtn"'+(STATE.revealed?' disabled':'')+'>Show all answers</button></div>'
+      + statusHtml() + (STATE.revealed?tableHtml(p):'');
 
     $("problem").innerHTML = html;
     wire();
@@ -312,14 +347,16 @@
     $("modeBtn").onclick = function(){ MODE = MODE==='exam'?'lab':'exam'; LS.set('vlsm_mode_v1',MODE); STATE=fresh(); revealed=false; saveSession(); render(); };
     $("newProblem").onclick = function(){ STATE=fresh(); revealed=false; saveSession(); render(); };
     $("checkBtn").onclick = function(){
-      STATE.checked = true;
-      var fb = grade();
-      var allOk = Object.keys(fb).every(function(k){return fb[k].ok;});
-      stats.checked++;
-      if(allOk && !STATE.countedSolved){ stats.solved++; STATE.countedSolved=true; }
+      var full = grade(); STATE.graded = STATE.graded || {};
+      Object.keys(full).forEach(function(k){ if(String(ansOf(k)||"").trim()) STATE.graded[k] = full[k].ok; else delete STATE.graded[k]; });
+      STATE.hasChecked = true; stats.checked++;
+      if(Object.keys(full).every(function(k){ return STATE.graded[k] === true; })){
+        STATE.finished = true; STATE.checked = true;
+        if(!STATE.countedSolved && !STATE.revealed){ stats.solved++; STATE.countedSolved = true; }
+      }
       saveStats(); saveSession(); renderStats(); render();
     };
-    $("revealBtn").onclick = function(){ revealed=!revealed; render(); };
+    $("revealBtn").onclick = function(){ STATE.revealed = true; STATE.checked = true; saveSession(); render(); };
     Array.prototype.forEach.call($("problem").querySelectorAll("input[data-k]"), function(el){
       el.oninput = function(){
         var k = el.dataset.k, m = /^([a-zA-Z]+?)(\d+)$/.exec(k);
@@ -330,6 +367,14 @@
   }
   function renderStats(){ $("stSolved").textContent=stats.solved; $("stChecked").textContent=stats.checked; }
 
+  $("problem").addEventListener("input", function(e){
+    var el = e.target;
+    if(!el || !el.dataset || !el.dataset.k) return;
+    if(STATE.graded) delete STATE.graded[el.dataset.k];
+    var f = el.closest(".field");
+    if(f){ f.classList.remove("ok","no"); var b = f.querySelector(".fb"); if(b) b.textContent = ""; }
+    saveSession();
+  });
   renderStats();
   render();
 })();
