@@ -177,6 +177,43 @@
       +'<input id="f_'+key+'" data-k="'+key+'" type="text" autocomplete="off" spellcheck="false" value="'+esc(value)+'"'+(STATE.checked?' disabled':'')+'>'
       +'<span class="fb">'+(fb?esc(fb.text):"")+'</span></div>';
   }
+
+  /* ---------- teaching text ---------- */
+  function maskWork(p){
+    var full=Math.floor(p/8), rem=p%8, val=rem?256-Math.pow(2,8-rem):0;
+    var t='/'+p+' means '+p+' one-bits: '+full+' full octet'+(full===1?'':'s')+' of 255';
+    if(rem){ var bits=[],b=128; for(var k=0;k<rem;k++){ bits.push(b); b/=2; } t+=', plus '+rem+' bit'+(rem>1?'s':'')+' in the next octet ('+bits.join(' + ')+' = '+val+')'; }
+    return t+'. Every octet after that is 0, so the mask is <b>'+prefixToMask(p)+'</b>.';
+  }
+  function ladder(upto){ var o=[]; for(var h=2;h<=upto;h++) o.push('h = '+h+': 2<sup>'+h+'</sup> &minus; 2 = '+(Math.pow(2,h)-2)); return o.join(' &nbsp;|&nbsp; '); }
+  function hint2(r){
+    return '<p>You need at least <b>'+r.hosts+'</b> hosts. Try host bits h = 2, 3, 4&hellip; and work out 2<sup>h</sup> &minus; 2 each time, until it reaches '+r.hosts+'.'
+      + (r.hostBits>2 ? ' Already ruled out: '+ladder(r.hostBits-1)+'. So the very next h is the one.' : ' h = 2 (2 usable hosts) is the smallest block, and it is enough.')
+      + '</p><p><b>Prefix</b> = 32 &minus; h. &nbsp;<b>Mask</b>: write that many 1-bits, 8 to an octet &mdash; full octets are 255, a partial octet uses 128, 192, 224, 240, 248 or 252, the rest are 0. &nbsp;<b>Usable hosts</b> = 2<sup>h</sup> &minus; 2 for the same h.</p>';
+  }
+  function work2(r){
+    return '<p>Need &ge; '+r.hosts+' hosts. '+ladder(r.hostBits)+' &rarr; h = <b>'+r.hostBits+'</b> is the first that reaches '+r.hosts+' ('+r.usable+' &ge; '+r.hosts+').</p>'
+      + '<p><b>Prefix</b> = 32 &minus; '+r.hostBits+' = <b>/'+r.prefix+'</b>.</p><p><b>Mask:</b> '+maskWork(r.prefix)+'</p>'
+      + '<p><b>Usable hosts</b> = 2<sup>'+r.hostBits+'</sup> &minus; 2 = '+r.block+' &minus; 2 = <b>'+r.usable+'</b>.</p>';
+  }
+  function hint3(i,p){
+    var prev=i?p.rows[i-1]:null;
+    return '<p><b>Network:</b> '+(prev?'the network address of '+esc(prev.name)+' plus the block size of '+esc(prev.name)+' (2<sup>h</sup> from step 2).':'the very first subnet starts at the address you were given, <b>'+p.base+'</b>.')+'</p>'
+      + '<p><b>First usable:</b> network + 1 (the network address itself cannot be given to a host).</p>'
+      + '<p><b>Broadcast:</b> network + block size &minus; 1, the last address in the block (the address just before the next network). Only the last number changes here.</p>';
+  }
+  function work3(i,p){
+    var r=p.rows[i], prev=i?p.rows[i-1]:null;
+    return '<p><b>Network:</b> '+(prev?esc(prev.name)+' network '+prev.network+' + its block '+prev.block+' = <b>'+r.network+'</b>.':'first subnet = the given address = <b>'+r.network+'</b>.')+'</p>'
+      + '<p><b>First usable:</b> '+r.network+' + 1 = <b>'+r.first+'</b>.</p>'
+      + '<p><b>Broadcast:</b> '+r.network+' + '+r.block+' &minus; 1 = <b>'+r.broadcast+'</b> (last usable is '+r.last+'). The next subnet starts at '+intToIp(ipToInt(r.broadcast.split('.').map(Number))+1)+'.</p>';
+  }
+  function help(kind,i,p){
+    var r=p.rows[i], done=STATE.checked;
+    var body = kind===2 ? (done?work2(r):hint2(r)) : (done?work3(i,p):hint3(i,p));
+    return '<details class="rowhelp"'+(done?' open':'')+'><summary>'+(done?'Working for '+esc(r.name):'Stuck? How to work out '+esc(r.name))+'</summary><div>'+body+'</div></details>';
+  }
+
   function rowTitle(r){ return '<span class="rowlbl wide">'+esc(r.name)+'<small>'+r.hosts+' hosts</small></span>'; }
 
   function render(){
@@ -194,33 +231,40 @@
 
      + '<div class="step"><div class="step-h"><span class="n">1</span><h3>Put the LANs in order</h3></div>'
      + '<p class="explain">VLSM always allocates the <b>largest</b> subnet first. Type the LAN letters from most hosts to fewest (for example <span class="mono">C, A, B</span>). Any WAN links need only 2 hosts, so they always go last and are already in place below.</p>'
-     + '<div class="fields">'+field("order","LANs, largest first",a.order,"ip",fb&&fb.order)+'</div></div>'
+     + '<div class="fields">'+field("order","LANs, largest first",a.order,"ip",fb&&fb.order)+'</div>'
+     + '<details class="rowhelp"'+(STATE.checked?' open':'')+'><summary>'+(STATE.checked?'Working':'Stuck? How to order them')+'</summary><div><p>'+(STATE.checked?p.display.slice().sort(function(x,y){return y.hosts-x.hosts;}).map(function(x){return x.name+' ('+x.hosts+')';}).join(' &gt; ')+'. Biggest host count first.':'Look at the number of hosts each LAN needs, find the biggest, then the next biggest, and so on. Ignore the letters; only the host counts matter.')+'</p></div></details></div>'
 
      + '<div class="step"><div class="step-h"><span class="n">2</span><h3>Size each block</h3></div>'
      + '<p class="explain">For each subnet (shown in the correct order) find the smallest host bits h where 2<sup>h</sup> &minus; 2 is at least the hosts needed. Then prefix = 32 &minus; h, convert it to a mask, and write down the usable hosts that block gives you.</p>'
+     + '<ul class="howto"><li><b>Prefix</b> = 32 &minus; h, where h is the smallest number of host bits with 2<sup>h</sup> &minus; 2 &ge; hosts needed.</li>'
+       + '<li><b>Subnet mask</b>: turn the prefix into 1-bits, 8 per octet. Example: /26 = 8 + 8 + 8 + 2 &rarr; 255.255.255.<i>x</i>, where the 2 extra bits give 128 + 64 = 192 &rarr; <span class="mono">255.255.255.192</span>. Partial-octet values: 1 bit = 128, 2 = 192, 3 = 224, 4 = 240, 5 = 248, 6 = 252.</li>'
+       + '<li><b>Usable hosts</b> = 2<sup>h</sup> &minus; 2 (take away the network address and the broadcast address).</li></ul>'
      + p.rows.map(function(r,i){
          return '<div class="subrow">'+rowTitle(r)
            + field("prefix"+i,"Prefix (number)",a.rows[i].prefix,"sm",fb&&fb["prefix"+i])
            + field("mask"+i,"Subnet mask",a.rows[i].mask,"ip",fb&&fb["mask"+i])
            + field("usable"+i,"Usable hosts",a.rows[i].usable,"sm",fb&&fb["usable"+i])
-           + '</div>';
+           + help(2,i,p) + '</div>';
        }).join("")
      + '</div>'
 
      + '<div class="step"><div class="step-h"><span class="n">3</span><h3>Lay the blocks out, one after another</h3></div>'
      + '<p class="explain">The first subnet starts at <b>'+p.base+'</b>. Each next network address is the previous network plus the previous block size (2<sup>h</sup>). First usable = network + 1. Broadcast = next network &minus; 1.</p>'
+     + '<ul class="howto"><li><b>Network</b>: the first subnet = the given address. Every later subnet = the previous network + the previous block size (2<sup>h</sup>). Only the last number changes.</li>'
+       + '<li><b>First usable</b> = network + 1.</li><li><b>Broadcast</b> = network + block size &minus; 1 (the number just before the next network).</li></ul>'
      + p.rows.map(function(r,i){
          return '<div class="subrow">'+rowTitle(r)
            + field("network"+i,"Network",a.rows[i].network,"ip",fb&&fb["network"+i])
            + field("first"+i,"First usable",a.rows[i].first,"ip",fb&&fb["first"+i])
            + field("broadcast"+i,"Broadcast",a.rows[i].broadcast,"ip",fb&&fb["broadcast"+i])
-           + '</div>';
+           + help(3,i,p) + '</div>';
        }).join("")
      + '</div>'
 
      + '<div class="step"><div class="step-h"><span class="n">4</span><h3>What is left?</h3></div>'
      + '<p class="explain">The first address after the last broadcast is where the next subnet would start. Everything from there to the end of the /24 is still free.</p>'
-     + '<div class="fields">'+field("nextFree","First unused address",a.nextFree,"ip",fb&&fb.nextFree)+'</div></div>'
+     + '<div class="fields">'+field("nextFree","First unused address",a.nextFree,"ip",fb&&fb.nextFree)+'</div>'
+     + '<details class="rowhelp"'+(STATE.checked?' open':'')+'><summary>'+(STATE.checked?'Working':'Stuck? How to find it')+'</summary><div><p>'+(STATE.checked?'Last subnet ('+esc(p.rows[p.rows.length-1].name)+') broadcast '+p.rows[p.rows.length-1].broadcast+' + 1 = <b>'+p.nextFree+'</b>. Blocks used: '+p.used+' of 256 addresses.':'Take the broadcast address of the last subnet and add 1.')+'</p></div></details></div>'
 
      + '<div class="checkwrap"><button class="btn pri" id="checkBtn"'+(STATE.checked?' disabled':'')+'>Check my work</button>'
      + (STATE.checked?'<span class="score-line '+(allOk?"ok":"no")+'">'+(allOk?"All correct.":"Some fields need another look — corrections shown above.")+'</span>':'')
