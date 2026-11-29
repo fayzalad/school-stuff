@@ -39,3 +39,5 @@ details.model summary{cursor:pointer;font:700 .85rem var(--ui);color:var(--accen
 .restbl td.g{color:var(--ok);font-weight:700} .restbl td.m{color:var(--accent);font-weight:700} .restbl td.b{color:var(--warn);font-weight:700}
 .histh{margin-top:24px}
 @media (max-width:600px){ .simbar .inner{padding:6px 10px} .secbtn{padding:7px 9px} .timer{font-size:.9rem} .simq{grid-template-columns:26px minmax(0,1fr)} }
+.srcpick{display:flex;flex-direction:column;gap:4px;font:600 .85rem var(--ui);color:var(--muted);max-width:560px;margin:14px 0 0}
+.srcpick select{font:600 1rem var(--ui);padding:9px;border-radius:9px;border:1px solid var(--line);background:var(--card);color:var(--ink);min-height:44px}

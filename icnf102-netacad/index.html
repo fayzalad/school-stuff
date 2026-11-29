@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="en" data-mod="icnf">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ICNF102 NetAcad Quiz</title>
+<script>
+(function(){try{var t=localStorage.getItem("school_stuff_theme");if(t==="light"||t==="dark"||t==="paper")document.documentElement.setAttribute("data-theme",t);}catch(e){}})();
+</script>
+<link rel="stylesheet" href="../icnf102-shared/theme.css">
+<link rel="stylesheet" href="../icnf102-subnetting/app.css">
+<link rel="stylesheet" href="../icnf102-subnet-mcq/mcq.css">
+<link rel="stylesheet" href="../icnf102-exam-quiz/exam.css">
+<link rel="stylesheet" href="na.css">
+<link rel="stylesheet" href="../shared/look.css">
+</head>
+<body>
+<button class="themebtn" id="themebtn" type="button" aria-label="Switch theme"></button>
+<header class="top"><div class="inner">
+<a class="back" href="../">&larr; All modules</a>
+<h1>ICNF102 &mdash; NetAcad Quiz</h1>
+<p class="sub">Every question from your NetAcad course (CCNA ITN v7.02): the 6 checkpoint exams, the Practice Final and all 17 module quizzes, with Cisco's own answers and explanations. Your lecturer's course is built on these. Split into sets of 15, 20 or 25, with a hint on every question.</p>
+<div class="badges">
+<span class="badge"><b>Answered:</b> <span id="stAns">0</span></span>
+<span class="badge"><b>Correct:</b> <span id="stOk">0</span></span>
+<a class="badge" href="../icnf102-exam-sim/" style="text-decoration:none">Exam Simulator &rarr;</a>
+<a class="badge" href="../icnf102-exam-quiz/" style="text-decoration:none">Exam Quiz &rarr;</a>
+</div>
+</div></header>
+
+<div class="wrap exam">
+  <aside class="topics" aria-label="Quizzes">
+    <h2>Pick a quiz</h2>
+    <div id="topicList"></div>
+    <label class="wrongonly"><input type="checkbox" id="wrongOnly"> Only questions I got wrong</label>
+    <p class="srcnote">Pulled from your own NetAcad course on 30 Nov 2026. Checkpoint exams show you 33 random questions each time; here you get the whole pool.</p>
+  </aside>
+  <main>
+    <div class="mobilepick"><label for="topicSel">Quiz</label><select id="topicSel"></select></div>
+    <div class="problem" id="q"></div>
+    <div class="foot"><span><b>Keys:</b> 1&ndash;7 pick &middot; H hint &middot; Enter check / next</span><span>Progress is saved in this browser only</span></div>
+  </main>
+</div>
+
+<script src="netacad.js"></script>
+<script>
+(function(){
+  "use strict";
+  var $ = function(id){ return document.getElementById(id); };
+  var L = "ABCDEFG".split(""), KEY = "icnf_netacad_v1";
+  var S; try{ S = JSON.parse(localStorage.getItem(KEY)) || null; }catch(e){ S = null; }
+  if(!S) S = { res:{}, ans:0, ok:0, topic:"exams", size:20, best:{} };
+  function save(){ try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} }
+  var TOPICS = [{id:"exams", label:"All checkpoint exams + Practice Final, mixed"}].concat(window.NA_SETS.map(function(s){ return {id:s.id, label:s.label, n:s.n, g:s.g}; }));
+  var LABEL = {}; TOPICS.forEach(function(t){ LABEL[t.id] = t.label; });
+  var SETG = {}; window.NA_SETS.forEach(function(s){ SETG[s.id] = s.g; });
+  function esc(s){ var d=document.createElement("div"); d.textContent=s; return d.innerHTML; }
+  function shuffle(a){ for(var i=a.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)), t=a[i]; a[i]=a[j]; a[j]=t; } return a; }
+  function seeded(a, seed){ var s=seed>>>0; function r(){ s=(s+0x6D2B79F5)>>>0; var t=s; t=Math.imul(t^t>>>15,t|1); t^=t+Math.imul(t^t>>>7,t|61); return ((t^t>>>14)>>>0)/4294967296; }
+    a=a.slice(); for(var i=a.length-1;i>0;i--){ var j=Math.floor(r()*(i+1)), x=a[i]; a[i]=a[j]; a[j]=x; } return a; }
+
+  var view="menu", setIdx=0, queue=[], pos=0, cur=null, done=false, sel=[], hint=false, run={n:0,ok:0,wrong:[]};
+  function ordered(){
+    var t=S.topic, wrong=$("wrongOnly").checked;
+    var qs = window.NA.filter(function(q){ return (t==="exams" ? SETG[q.s]==="exam" : q.s===t) && (!wrong || S.res[q.id]===false); });
+    return t==="exams" ? seeded(qs, 102) : qs;
+  }
+  function sets(){ var o=ordered(), out=[]; for(var i=0;i<o.length;i+=S.size) out.push(o.slice(i,i+S.size));
+    if(out.length>1 && out[out.length-1].length < Math.ceil(S.size/2)) out[out.length-2] = out[out.length-2].concat(out.pop()); return out; }
+  function bestKey(k){ return S.topic+":"+S.size+":"+k+($("wrongOnly").checked?":w":""); }
+  function startSet(k){ var all=sets(); if(!all[k]) return; setIdx=k; queue=all[k].slice(); pos=0; run={n:0,ok:0,wrong:[]}; view="play"; nextQ(); }
+  function nextQ(){ done=false; sel=[]; hint=false; if(pos>=queue.length){ finish(); return; }
+    var q=queue[pos++]; cur={ q:q, ord: q.k==="mcq" ? shuffle(q.o.map(function(_,i){ return i; })) : null }; render(); window.scrollTo({top:0}); }
+  function finish(){ var k=bestKey(setIdx); if(S.best[k]==null || run.ok>S.best[k]) S.best[k]=run.ok; save(); view="done"; render(); }
+
+  function isRight(){
+    var q=cur.q;
+    if(q.k==="mcq"){ var want=q.a.slice().sort().join(","), got=sel.map(function(j){ return cur.ord[j]; }).sort().join(","); return want===got; }
+    return q.p.every(function(p,i){ return sel[i]===p[1]; });
+  }
+  function check(){
+    if(done) return; var q=cur.q;
+    if(q.k==="mcq" && sel.length!==q.a.length){ flash('Pick '+q.a.length+' answer'+(q.a.length>1?'s':'')+' first.'); return; }
+    if(q.k==="match" && q.p.some(function(_,i){ return sel[i]==null; })){ flash('Match every item first.'); return; }
+    done=true; var ok=isRight(); S.ans++; run.n++; S.res[q.id]=ok; if(ok){ S.ok++; run.ok++; } else run.wrong.push(q);
+    save(); stats(); render();
+  }
+  function flash(m){ var e=$("msg"); if(e){ e.textContent=m; } }
+  function render(){
+    if(view==="menu") return menu(); if(view==="done") return doneView();
+    var q=cur.q, multi = q.k==="mcq" && q.a.length>1;
+    var h='<div class="problem-top"><span class="tag">'+esc(LABEL[q.s])+'</span><span class="sp"></span><span class="count">Set '+(setIdx+1)+' &middot; question '+pos+' of '+queue.length+' &middot; '+run.ok+' right</span></div>'
+      +'<div class="progress"><span style="width:'+Math.round(100*(pos-1)/queue.length)+'%"></span></div>'
+      +'<div class="given qtext">'+q.q+(multi && !/choose/i.test(q.q)?' <span class="choose">(Choose '+q.a.length+'.)</span>':'')+'</div>'
+      +(q.img?'<p class="note imgnote">This question had a diagram on NetAcad; the description above is Cisco\'s text version of it.</p>':'')
+      +'<div class="hintrow"><button class="btn sm hintbtn" id="hintBtn" type="button">'+(hint?'Hide hint':'Stuck? Show a hint')+'</button></div>'
+      +(hint?'<div class="hintbox"><b>Hint:</b> '+q.h+'</div>':'');
+    if(q.k==="mcq"){
+      h+='<div class="opts">';
+      cur.ord.forEach(function(oi,j){ var on=sel.indexOf(j)>=0, cls="opt"+(on?" sel":"");
+        if(done){ if(q.a.indexOf(oi)>=0) cls+=" right"; else if(on) cls+=" wrong"; }
+        h+='<button class="'+cls+'" data-j="'+j+'" type="button"'+(done?' disabled':'')+'><span class="ol">'+L[j]+'</span><span class="ot">'+q.o[oi]+'</span></button>'; });
+      h+='</div>';
+    } else {
+      h+='<div class="match">';
+      q.p.forEach(function(p,i){ var v=sel[i], st = done ? (v===p[1]?' ok':' no') : '';
+        h+='<div class="mrow'+st+'"><div class="ml">'+p[0]+'</div><select data-i="'+i+'"'+(done?' disabled':'')+'><option value="">Choose…</option>'
+          + q.ch.map(function(c,ci){ return '<option value="'+ci+'"'+(v===ci?' selected':'')+'>'+c.replace(/<br>/g,' ')+'</option>'; }).join('')+'</select>'
+          + (done && v!==p[1] ? '<div class="mfix">Answer: '+q.ch[p[1]]+'</div>' : '') + '</div>'; });
+      h+='</div>';
+    }
+    h+='<p class="note" id="msg"></p>';
+    if(!done){ if(multi || q.k==="match") h+='<div class="checkwrap"><button class="btn pri" id="chk" type="button">Check answer</button></div>'; }
+    else {
+      var ok=isRight();
+      h+='<div class="result '+(ok?'ok':'no')+'"><b>'+(ok?'Correct.':'Not quite.')+'</b>'+(q.k==="mcq" && !ok ? ' The answer'+(q.a.length>1?'s are ':' is ')+q.a.map(function(oi){ return L[cur.ord.indexOf(oi)]; }).sort().join(' and ')+'.' : '')
+        +(q.fb?'<div class="fb">'+q.fb+'</div>':'')+'</div>'
+        +'<div class="checkwrap"><button class="btn pri" id="nextBtn" type="button">'+(pos>=queue.length?'Finish set':'Next question')+'</button></div>';
+    }
+    h+='<p class="backlink"><button class="linkbtn" id="toMenu" type="button">&larr; Back to the list of sets</button></p>';
+    $("q").innerHTML=h;
+    $("hintBtn").onclick=function(){ hint=!hint; render(); };
+    $("toMenu").onclick=function(){ view="menu"; render(); };
+    if($("chk")) $("chk").onclick=check;
+    if($("nextBtn")) $("nextBtn").onclick=nextQ;
+    Array.prototype.forEach.call($("q").querySelectorAll(".opt"), function(b){ b.onclick=function(){ pick(+b.dataset.j); }; });
+    Array.prototype.forEach.call($("q").querySelectorAll(".match select"), function(s){ s.onchange=function(){ sel[+s.dataset.i] = s.value===""?null:+s.value; }; });
+  }
+  function pick(j){
+    if(done) return; var q=cur.q; if(j>=q.o.length) return;
+    if(q.a.length===1){ sel=[j]; check(); return; }
+    var at=sel.indexOf(j); if(at>=0) sel.splice(at,1); else if(sel.length<q.a.length) sel.push(j); else { sel.shift(); sel.push(j); }
+    render();
+  }
+  function menu(){
+    var all=sets(), t=S.topic;
+    var h='<h2>'+esc(LABEL[t])+'</h2><p class="given">'+all.reduce(function(n,s){ return n+s.length; },0)+' questions'+($("wrongOnly").checked?' you got wrong':'')+', split into sets. Your best score per set is kept.</p>'
+      +'<div class="sizes"><span>Questions per set:</span>'+[15,20,25].map(function(n){ return '<button type="button" class="chip'+(S.size===n?' on':'')+'" data-n="'+n+'">'+n+'</button>'; }).join('')+'</div>';
+    if(!all.length) h+='<p class="given">Nothing here yet.</p>';
+    h+='<div class="setgrid">';
+    all.forEach(function(s,k){ var b=S.best[bestKey(k)], first=all.slice(0,k).reduce(function(n,x){ return n+x.length; },0)+1;
+      h+='<button type="button" class="setbtn'+(b!=null?(b===s.length?' perfect':' tried'):'')+'" data-k="'+k+'"><b>Set '+(k+1)+'</b><span>Questions '+first+'&ndash;'+(first+s.length-1)+'</span><span class="best">'+(b!=null?'Best: '+b+' / '+s.length:'Not tried yet')+'</span></button>'; });
+    h+='</div>';
+    $("q").innerHTML=h;
+    Array.prototype.forEach.call($("q").querySelectorAll(".sizes .chip"), function(b){ b.onclick=function(){ S.size=+b.dataset.n; save(); menu(); }; });
+    Array.prototype.forEach.call($("q").querySelectorAll(".setbtn"), function(b){ b.onclick=function(){ startSet(+b.dataset.k); }; });
+  }
+  function doneView(){
+    var all=sets(), pct=run.n?Math.round(100*run.ok/run.n):0;
+    var h='<h2>Set '+(setIdx+1)+' done: '+run.ok+' / '+run.n+' ('+pct+'%)</h2><p class="given">'+(pct>=80?'Strong. On to the next set.':pct>=50?'Getting there. Read the explanations for your misses, then redo the set.':'Worth redoing: use the hint first and read every explanation.')+'</p>';
+    if(run.wrong.length) h+='<details class="cheat"><summary>The '+run.wrong.length+' you got wrong</summary><div class="cheat-body"><ol class="wronglist">'
+      + run.wrong.map(function(q){ return '<li>'+q.q+'<br><span class="ans">Answer: '+(q.k==="mcq"? q.a.map(function(i){ return q.o[i]; }).join(' / ') : q.p.map(function(p){ return p[0]+' → '+q.ch[p[1]]; }).join('; '))+'</span></li>'; }).join('')+'</ol></div></details>';
+    h+='<div class="checkwrap">'+(all[setIdx+1]?'<button class="btn pri" id="nextSet" type="button">Next set (Set '+(setIdx+2)+')</button>':'')+'<button class="btn" id="redo" type="button">Redo this set</button><button class="btn" id="menuBtn" type="button">All sets</button></div>';
+    $("q").innerHTML=h;
+    if($("nextSet")) $("nextSet").onclick=function(){ startSet(setIdx+1); };
+    $("redo").onclick=function(){ startSet(setIdx); };
+    $("menuBtn").onclick=function(){ view="menu"; render(); };
+  }
+  function tstats(id){ var qs=window.NA.filter(function(q){ return id==="exams" ? SETG[q.s]==="exam" : q.s===id; }), d=0, r=0; qs.forEach(function(q){ if(q.id in S.res){ d++; if(S.res[q.id]) r++; } }); return {n:qs.length,d:d,r:r}; }
+  function topics(){
+    var h='', g=null;
+    TOPICS.forEach(function(t){
+      var grp = t.id==="exams" ? "" : (t.g==="exam" ? "Checkpoint exams & Practice Final" : "Module quizzes");
+      if(grp && grp!==g){ h+='<h3>'+grp+'</h3>'; g=grp; }
+      var st=tstats(t.id);
+      h+='<button type="button" class="tbtn'+(S.topic===t.id?' on':'')+'" data-t="'+t.id+'"><span>'+esc(t.label)+'</span><span class="tn">'+st.r+'/'+st.n+'</span></button>'; });
+    $("topicList").innerHTML=h;
+    Array.prototype.forEach.call($("topicList").querySelectorAll(".tbtn"), function(b){ b.onclick=function(){ choose(b.dataset.t); }; });
+    $("topicSel").innerHTML=TOPICS.map(function(t){ return '<option value="'+t.id+'"'+(S.topic===t.id?' selected':'')+'>'+esc(t.label)+'</option>'; }).join('');
+  }
+  function choose(id){ S.topic=id; save(); topics(); view="menu"; render(); }
+  $("topicSel").onchange=function(){ choose(this.value); };
+  $("wrongOnly").onchange=function(){ view="menu"; render(); };
+  function stats(){ $("stAns").textContent=S.ans; $("stOk").textContent=S.ok; topics(); }
+  document.addEventListener("keydown", function(e){
+    if(e.target && /input|textarea|select/i.test(e.target.tagName)) return;
+    if(view!=="play"||!cur) return;
+    if(!done && e.key>="1" && e.key<="7" && cur.q.k==="mcq") pick(+e.key-1);
+    else if(e.key==="h"||e.key==="H"){ hint=!hint; render(); }
+    else if(e.key==="Enter"){ if(done) nextQ(); else check(); }
+  });
+  if(!LABEL[S.topic]) S.topic="exams";
+  stats(); render();
+})();
+</script>
+<script src="../icnf102-shared/theme.js"></script>
+<script src="../shared/chrome.js" defer></script>
+</body>
+</html>
