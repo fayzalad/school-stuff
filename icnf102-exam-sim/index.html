@@ -111,10 +111,40 @@
     rows.sort(function(x,y){ return x.name<y.name?-1:1; });
     return { base: b.join(".")+".0/24", rows: rows };
   }
+
+  /* ---------- IPv6 shortening question (Section C) ---------- */
+  function v6compress(nums){
+    var p = nums.map(function(n){ return n.toString(16).toUpperCase(); }), bs=-1, bl=0;
+    for(var i=0;i<8;){ if(nums[i]===0){ var j=i; while(j<8 && nums[j]===0) j++; if(j-i>bl && j-i>=2){ bs=i; bl=j-i; } i=j; } else i++; }
+    if(bs<0) return p.join(":");
+    return p.slice(0,bs).join(":") + "::" + p.slice(bs+bl).join(":");
+  }
+  function v6expand(str){
+    var t = String(str||"").trim().toUpperCase().replace(/\s+/g,"");
+    if(!t || (t.match(/::/g)||[]).length>1) return null;
+    var parts, ok = function(x){ return /^[0-9A-F]{1,4}$/.test(x); };
+    if(t.indexOf("::")>=0){ var a=t.split("::"), l=a[0]?a[0].split(":"):[], r=a[1]?a[1].split(":"):[];
+      if(l.length+r.length>7 || !l.concat(r).every(ok)) return null;
+      parts = l.concat(new Array(8-l.length-r.length).fill("0"), r);
+    } else { parts = t.split(":"); if(parts.length!==8 || !parts.every(ok)) return null; }
+    return parts.map(function(x){ return parseInt(x,16); });
+  }
+  function makeV6(){
+    var starts=[[0x2001,0x0db8],[0xfe80,0],[0x2001,0x0db8],[0x2002,0x0042],[0x2001,0x0db8]], h=starts[rnd(0,4)].slice();
+    while(h.length<8){ h.push([rnd(1,15), rnd(16,255), rnd(256,4095), rnd(4096,65535)][rnd(0,3)]); }
+    var len=rnd(2,4), st=rnd(2,8-len); for(var i=0;i<len;i++) h[st+i]=0;
+    if(rnd(0,1)){ var c=[]; for(var k=2;k<8;k++) if(k<st-1 || k>st+len) c.push(k); if(c.length) h[c[rnd(0,c.length-1)]]=0; }
+    return { nums:h, full:h.map(function(n){ return ("000"+n.toString(16)).slice(-4).toUpperCase(); }).join(":"), short:v6compress(h) };
+  }
+  function v6Score(A){
+    if(!A.v6) return 0; var got = A.a.v6, e = v6expand(got);
+    if(!e || e.join()!==A.v6.nums.join()) return 0;
+    return String(got).trim().replace(/\s+/g,"").length <= A.v6.short.length ? 5 : 3;
+  }
   function newAttempt(fmt, limit, src){
     var F = FORMATS[fmt];
     S.att = { fmt:fmt, limit:limit, sec:"mcq", elapsed:0, phase:"exam", mcq:pickMcq(F.mcq, F.gen, src), src:src, short:pickByMarks(function(q){ return q.kind==="short" && !IPSETS.test(q.set); }, F.b),
-              vlsm:makeVlsm(), cw:pickTwo(function(q){ return q.kind==="short" && IPSETS.test(q.set); }, F.c),
+              vlsm:makeVlsm(), v6:makeV6(), cw:(F.c>5 ? pickByMarks(function(q){ return q.kind==="short" && q.marks===F.c-5 && IPSETS.test(q.set); }, F.c-5).slice(0,1) : []),
               long:pickByMarks(function(q){ return q.kind==="long" && q.id.charAt(0)==="o"; }, F.d), a:{ mcq:{}, w:{}, v:{} }, ticks:{} };
     save(); startTimer(); render(); window.scrollTo(0,0);
   }
@@ -158,14 +188,14 @@
     var vg = 0; A.vlsm.rows.forEach(function(row,i){ VCOLS.forEach(function(c){ if(vCell(row,c[0],(A.a.v[i]||{})[c[0]])) vg++; }); });
     var vmax = (FORMATS[A.fmt]||{}).v || 24, boxes = A.vlsm.rows.length*VCOLS.length;
     var cw = A.cw||[];
-    r.vlsm = { got: Math.round(vg/boxes*vmax*2)/2 + cw.reduce(function(n,id){ return n+wScore(id); },0), of: vmax + cw.reduce(function(n,id){ return n+WB[id].marks; },0) };
+    r.vlsm = { got: Math.round(vg/boxes*vmax*2)/2 + v6Score(A) + cw.reduce(function(n,id){ return n+wScore(id); },0), of: vmax + (A.v6?5:0) + cw.reduce(function(n,id){ return n+WB[id].marks; },0) };
     r.got = r.mcq.got+r.short.got+r.vlsm.got+r.long.got; r.of = r.mcq.of+r.short.of+r.vlsm.of+r.long.of;
     return r;
   }
   function answeredCount(sec){
     var A=S.att;
     if(sec==="mcq") return [Object.keys(A.a.mcq).length, A.mcq.length];
-    if(sec==="vlsm"){ var n=0, of=0; A.vlsm.rows.forEach(function(r,i){ VCOLS.forEach(function(c){ of++; if(String((A.a.v[i]||{})[c[0]]||"").trim()) n++; }); }); (A.cw||[]).forEach(function(id){ of++; if(String(A.a.w[id]||"").trim()) n++; }); return [n,of]; }
+    if(sec==="vlsm"){ var n=0, of=0; A.vlsm.rows.forEach(function(r,i){ VCOLS.forEach(function(c){ of++; if(String((A.a.v[i]||{})[c[0]]||"").trim()) n++; }); }); (A.cw||[]).forEach(function(id){ of++; if(String(A.a.w[id]||"").trim()) n++; }); if(A.v6){ of++; if(String(A.a.v6||"").trim()) n++; } return [n,of]; }
     return [A[sec].filter(function(id){ return String(A.a.w[id]||"").trim(); }).length, A[sec].length];
   }
 
@@ -220,7 +250,7 @@
 
   function renderVlsm(){
     var A=S.att, V=A.vlsm, marking = A.phase!=="exam";
-    var vmax = (FORMATS[A.fmt]||{}).v || 24, cw = A.cw||[], cm = cw.reduce(function(n,id){ return n+WB[id].marks; },0);
+    var vmax = (FORMATS[A.fmt]||{}).v || 24, cw = A.cw||[], cm = cw.reduce(function(n,id){ return n+WB[id].marks; },0) + (A.v6?5:0);
     var h = '<h2>Section C &mdash; IP addressing <span class="marks">'+(vmax+cm)+' marks</span></h2>'
       + '<h3 class="subq">Question 1: VLSM ('+vmax+' marks)</h3>'
       + '<div class="qtext">You are given the network <b><code>'+V.base+'</code></b>. Use VLSM to give each LAN its own subnet, allocating the <b>largest first</b> from the start of the block. Complete the table.</div>'
@@ -245,7 +275,14 @@
         + sorted.map(function(r){ var hb=32-r.prefix; return '<li><b>LAN '+r.name+'</b> needs '+r.hosts+': 2^'+hb+' &minus; 2 = '+(Math.pow(2,hb)-2)+' &ge; '+r.hosts+' &rarr; /'+r.prefix+' ('+r.mask+'), block '+Math.pow(2,hb)+'. '+r.network+' to '+r.broadcast+'.</li>'; }).join('')
         + '</ol></section>';
     }
-    if(cw.length) h += '<h3 class="subq">Questions 2 and 3 ('+cm+' marks)</h3>' + writtenItems(cw, marking, 2);
+    if(A.v6){
+      var vs = v6Score(A), steps = A.v6.nums.map(function(n){ return n.toString(16).toUpperCase(); }).join(":");
+      h += '<h3 class="subq">Question 2: IPv6 shortening (5 marks)</h3><div class="qtext">Write this IPv6 address in its <b>shortest</b> (compressed) form: <code>'+A.v6.full+'</code></div>'
+        + '<input class="v6in'+(marking?(vs===5?' ok':' no'):'')+'" id="v6in" value="'+esc(A.a.v6||"")+'" autocomplete="off" spellcheck="false" aria-label="Compressed IPv6 address"'+(marking?' readonly':'')+' placeholder="e.g. 2001:DB8::1">';
+      if(marking) h += '<div class="result '+(vs===5?'ok':'no')+'"><b>'+vs+' / 5.</b> '+(vs===5?'Correct.':vs===3?'Your address is right but not the shortest form.':'Not the same address, or not written validly.')+' Shortest: <code>'+A.v6.short+'</code>'
+        + '<ol><li>Rule 1, drop leading zeros in every hextet: <code>'+steps+'</code></li><li>Rule 2, replace the longest run of 0 hextets with <code>::</code> (only once): <code>'+A.v6.short+'</code></li></ol></div>';
+    }
+    if(cw.length) h += '<h3 class="subq">Question 3 ('+cw.reduce(function(n,id){ return n+WB[id].marks; },0)+' marks)</h3>' + writtenItems(cw, marking, 3);
     return h;
   }
 
@@ -294,12 +331,12 @@
 
   function renderStart(){
     var h = '<h2>Before you start</h2>'
-      + '<p class="given">Same layout and marks as the real ICNF102 exam: <b>A</b> multiple choice 26 &middot; <b>B</b> short questions 16 &middot; <b>C</b> IP addressing 34 &middot; <b>D</b> long questions 24 = <b>100</b>.</p><ol class="given startlist"><li><b>Section A</b> &mdash; multiple choice from every topic, including exam-style subnetting.</li><li><b>Section B</b> &mdash; short questions (define, list, briefly explain, quick calculations).</li><li><b>Section C</b> &mdash; IP addressing (the biggest section): a VLSM table for four LANs A&ndash;D, plus 2 shorter addressing questions.</li><li><b>Section D</b> &mdash; long questions (processes, scenarios, configs, full subnetting).</li></ol>'
+      + '<p class="given">Same layout and marks as the real ICNF102 exam: <b>A</b> multiple choice 26 &middot; <b>B</b> short questions 16 &middot; <b>C</b> IP addressing 34 &middot; <b>D</b> long questions 24 = <b>100</b>.</p><ol class="given startlist"><li><b>Section A</b> &mdash; multiple choice from every topic, including exam-style subnetting.</li><li><b>Section B</b> &mdash; short questions (define, list, briefly explain, quick calculations).</li><li><b>Section C</b> &mdash; IP addressing (the biggest section): a VLSM table for four LANs A&ndash;D, plus 2 shorter questions: an IPv6 shortening question and one more addressing question.</li><li><b>Section D</b> &mdash; long questions (processes, scenarios, configs, full subnetting).</li></ol>'
       + '<p class="given">Do it like the real thing: paper and pen for working, no notes, no other tabs. Your answers save as you go, so closing the page does not lose them. Nothing is marked until you press <b>Finish</b>.</p>'
       + '<label class="srcpick">Multiple-choice questions come from <select id="src"><option value="mix">Mixed: NetAcad + your notes + generated subnetting</option><option value="na">NetAcad only (checkpoints, Practice Final, module quizzes)</option></select></label>'
       + '<div class="startgrid">';
     Object.keys(FORMATS).forEach(function(k){ var F=FORMATS[k];
-      h += '<div class="startcard"><h3>'+F.label+'</h3><p>A: '+F.mcq+' multiple choice ('+F.mcq*2+' marks) &middot; B: '+F.b+' marks &middot; C: VLSM table ('+F.v+') + 2 questions ('+F.c+') &middot; D: '+F.d+' marks.</p>'
+      h += '<div class="startcard"><h3>'+F.label+'</h3><p>A: '+F.mcq+' multiple choice ('+F.mcq*2+' marks) &middot; B: '+F.b+' marks &middot; C: VLSM table ('+F.v+') + IPv6 shortening (5)'+(F.c>5?' + 1 more ('+(F.c-5)+')':'')+' &middot; D: '+F.d+' marks.</p>'
         + '<label>Time limit <select data-lim="'+k+'"><option value="0">No limit (just time me)</option>'+(k==="full"?'<option value="90">90 minutes</option><option value="120" selected>2 hours</option><option value="180">3 hours</option>':'<option value="45" selected>45 minutes</option><option value="60">1 hour</option>')+'</select></label>'
         + '<button class="btn pri" type="button" data-start="'+k+'">Start the '+F.label.toLowerCase()+'</button></div>'; });
     h += '</div>';
@@ -326,6 +363,7 @@
       Array.prototype.forEach.call($("mq"+i).querySelectorAll(".opt"), function(o){ o.classList.toggle("sel", A.a.mcq[i]===+o.dataset.j); });
       updNav(); }; });
     Array.prototype.forEach.call($("main").querySelectorAll("textarea.ans[data-id]"), function(t){ t.oninput = function(){ A.a.w[t.dataset.id] = t.value; save(); updNav(); }; });
+    if($("v6in") && !$("v6in").readOnly) $("v6in").oninput = function(){ A.a.v6 = this.value; save(); updNav(); };
     Array.prototype.forEach.call($("main").querySelectorAll("input.vin"), function(t){ t.oninput = function(){ var r=+t.dataset.r; (A.a.v[r]=A.a.v[r]||{})[t.dataset.c] = t.value; save(); updNav(); }; });
     Array.prototype.forEach.call($("main").querySelectorAll(".pts input[data-id]"), function(c){ c.onchange = function(){
       var t = A.ticks[c.dataset.id] || (A.ticks[c.dataset.id] = []), i=+c.dataset.i, at=t.indexOf(i);
