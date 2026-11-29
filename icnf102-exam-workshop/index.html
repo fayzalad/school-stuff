@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en" data-mod="icnf">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ICNF102 Exam Workshop</title>
+<script>
+(function(){try{var t=localStorage.getItem("school_stuff_theme");if(t==="light"||t==="dark"||t==="paper")document.documentElement.setAttribute("data-theme",t);}catch(e){}})();
+</script>
+<link rel="stylesheet" href="../icnf102-shared/theme.css">
+<link rel="stylesheet" href="../icnf102-subnetting/app.css">
+<link rel="stylesheet" href="../icnf102-subnet-mcq/mcq.css">
+<link rel="stylesheet" href="../icnf102-exam-quiz/exam.css">
+<link rel="stylesheet" href="workshop.css">
+<link rel="stylesheet" href="../shared/look.css">
+</head>
+<body>
+<button class="themebtn" id="themebtn" type="button" aria-label="Switch theme"></button>
+<header class="top"><div class="inner">
+<a class="back" href="../">&larr; All modules</a>
+<h1>ICNF102 &mdash; Exam Workshop</h1>
+<p class="sub">Every topic from the notes and the videos, one at a time: the idea in a few lines, an exam-style question to try, then how to solve it, step by step.</p>
+<div class="badges">
+<span class="badge"><b>Topics got:</b> <span id="stGot">0</span> / <span id="stTot">0</span></span>
+<a class="badge" href="../icnf102-exam-quiz/" style="text-decoration:none">Exam Quiz &rarr;</a>
+<a class="badge" href="../icnf102-study-guide/" style="text-decoration:none">Field reference &rarr;</a>
+</div>
+</div></header>
+
+<div class="wrap exam">
+  <aside class="topics" aria-label="Topics"><div id="side"></div></aside>
+  <main>
+    <div class="mobilepick"><label for="pick">Topic</label><select id="pick"></select></div>
+    <div class="problem" id="topic"></div>
+    <div class="foot"><span><b>How to use it:</b> answer first, then open the steps one by one and check your thinking.</span><span>Progress is saved in this browser only</span></div>
+  </main>
+</div>
+
+<script src="workshop.js"></script>
+<script>
+(function(){
+  "use strict";
+  var $ = function(id){ return document.getElementById(id); };
+  var L = ["A","B","C","D"], KEY = "icnf_workshop_v1";
+  var P; try{ P = JSON.parse(localStorage.getItem(KEY)) || null; }catch(e){ P = null; }
+  if(!P) P = { cur: window.WS[0].id, got:{}, ans:{} };
+  function save(){ try{ localStorage.setItem(KEY, JSON.stringify(P)); }catch(e){} }
+  var byId = {}; window.WS.forEach(function(t,i){ t.i = i; byId[t.id] = t; });
+  if(!byId[P.cur]) P.cur = window.WS[0].id;
+  var shown = 0, picked = -1;
+
+  function esc(s){ var d=document.createElement("div"); d.textContent=s; return d.innerHTML; }
+
+  function renderSide(){
+    var h = "";
+    window.WS_GROUPS.forEach(function(g){
+      h += '<h3>'+esc(g[1])+'</h3>';
+      window.WS.filter(function(t){ return t.g===g[0]; }).forEach(function(t){
+        h += '<button type="button" class="tbtn'+(P.cur===t.id?' on':'')+'" data-id="'+t.id+'"><span>'+(t.i+1)+'. '+t.t.replace(/&amp;/g,'&amp;')+'</span><span class="tn">'+(P.got[t.id]?'&#10003;':(P.ans[t.id]!=null?(P.ans[t.id]?'right':'tried'):''))+'</span></button>';
+      });
+    });
+    $("side").innerHTML = h;
+    Array.prototype.forEach.call($("side").querySelectorAll(".tbtn"), function(b){ b.onclick = function(){ go(b.dataset.id); }; });
+    $("pick").innerHTML = window.WS.map(function(t){ return '<option value="'+t.id+'"'+(P.cur===t.id?' selected':'')+'>'+(t.i+1)+'. '+t.t+(P.got[t.id]?' ✓':'')+'</option>'; }).join("");
+    var n = Object.keys(P.got).filter(function(k){ return P.got[k]; }).length;
+    $("stGot").textContent = n; $("stTot").textContent = window.WS.length;
+  }
+  function go(id){ P.cur = id; shown = 0; picked = -1; save(); renderSide(); render(); window.scrollTo({top:0, behavior:"smooth"}); }
+  $("pick").onchange = function(){ go(this.value); };
+
+  function render(){
+    var t = byId[P.cur], grp = window.WS_GROUPS.filter(function(g){ return g[0]===t.g; })[0][1];
+    var h = '<div class="problem-top"><span class="tag">'+esc(grp)+'</span><span class="sp"></span><span class="count">Topic '+(t.i+1)+' of '+window.WS.length+'</span></div>'
+      + '<h2>'+t.t+'</h2>'
+      + '<section class="idea"><h3>The idea</h3>'+t.idea+'</section>'
+      + '<section class="examq"><h3>Exam-style question</h3><div class="given qtext">'+t.q+'</div><div class="opts">';
+    t.o.forEach(function(o,i){
+      var cls = "opt";
+      if(picked>=0){ if(i===t.a) cls+=" right"; else if(i===picked) cls+=" wrong"; }
+      h += '<button class="'+cls+'" data-i="'+i+'" type="button"'+(picked>=0?' disabled':'')+'><span class="ol">'+L[i]+'</span><span class="ot">'+o+'</span></button>';
+    });
+    h += '</div>';
+    if(picked>=0) h += '<p class="verdict '+(picked===t.a?'ok':'no')+'">'+(picked===t.a?'Correct. Check your method against the steps below.':'Not quite: the answer is '+L[t.a]+'. Work through the steps below to see why.')+'</p>';
+    h += '</section><section class="how"><h3>How to solve it</h3><ol class="steps">';
+    t.steps.forEach(function(s,i){ if(i<shown) h += '<li>'+s+'</li>'; });
+    h += '</ol><div class="checkwrap">';
+    if(shown < t.steps.length) h += '<button class="btn pri" id="stepBtn" type="button">'+(shown===0?'Show step 1':'Show step '+(shown+1))+'</button><button class="btn sm" id="allBtn" type="button">Show all steps</button>';
+    h += '</div>';
+    if(shown >= t.steps.length) h += '<div class="trap"><b>Exam trap:</b> '+t.trap+'</div>';
+    h += '</section>';
+    h += '<div class="checkwrap endrow"><label class="gotit"><input type="checkbox" id="gotit"'+(P.got[t.id]?' checked':'')+'> I can answer this one on my own</label>'
+      + (t.more ? '<a class="btn sm" href="'+t.more.href+'">'+esc(t.more.label)+' &rarr;</a>' : '')
+      + '</div><div class="checkwrap navrow">'
+      + (t.i>0 ? '<button class="btn" id="prevBtn" type="button">&larr; Previous topic</button>' : '')
+      + (t.i<window.WS.length-1 ? '<button class="btn pri" id="nextBtn" type="button">Next topic &rarr;</button>' : '<a class="btn pri" href="../icnf102-exam-quiz/">Test yourself in the Exam Quiz &rarr;</a>')
+      + '</div>';
+    $("topic").innerHTML = h;
+    Array.prototype.forEach.call($("topic").querySelectorAll(".opt"), function(b){ b.onclick = function(){
+      if(picked>=0) return; picked = +b.dataset.i; P.ans[t.id] = (picked===t.a); save(); renderSide(); render(); }; });
+    if($("stepBtn")) $("stepBtn").onclick = function(){ shown++; render(); };
+    if($("allBtn")) $("allBtn").onclick = function(){ shown = t.steps.length; render(); };
+    $("gotit").onchange = function(){ P.got[t.id] = this.checked; save(); renderSide(); };
+    if($("prevBtn")) $("prevBtn").onclick = function(){ go(window.WS[t.i-1].id); };
+    if($("nextBtn")) $("nextBtn").onclick = function(){ go(window.WS[t.i+1].id); };
+  }
+  renderSide(); render();
+})();
+</script>
+<script src="../icnf102-shared/theme.js"></script>
+<script src="../shared/chrome.js" defer></script>
+</body>
+</html>

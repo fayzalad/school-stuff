@@ -19,6 +19,10 @@
       blurb: "Networking from the OSI model to subnetting, VLSM, IPv6, VLANs and routing, with long-question practice for the exam.",
       tint: "#9C4A2E", tintDark: "#E0916E",
       sites: [
+        { label: "Exam Workshop (33 topics)", tag: "Guide", href: "icnf102-exam-workshop/", isNew: true,
+          desc: "Every topic from the notes and videos, one at a time: the idea in a few lines, an exam-style question to try, then how to solve it step by step and the trap to avoid." },
+        { label: "Exam Quiz: 301 questions + endless subnetting", tag: "Quiz", href: "icnf102-exam-quiz/", isNew: true,
+          desc: "All 12 NotebookLM quizzes from your notes, plus generated exam-style subnetting MCQs, in sets of 15, 20 or 25. A hint on every question and every answer explained; best score kept per set." },
         { label: "Field reference", tag: "Guide", href: "icnf102-study-guide/",
           desc: "21-sheet study guide: explanations, worked examples and cheat sheets. No questions." },
         { label: "Line Test", tag: "Quiz", href: "icnf102-quiz/",

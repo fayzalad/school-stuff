@@ -1,0 +1,19 @@
+/* ICNF102 Exam Workshop: extras on top of the exam-quiz layout */
+.topics h3{font:700 .72rem var(--ui);text-transform:uppercase;letter-spacing:.07em;color:var(--muted);margin:14px 0 6px;padding:0;border:0}
+.topics h3:first-child{margin-top:0}
+.tbtn .tn{color:var(--ok)}
+.problem h2{margin:6px 0 12px}
+.problem section{border-top:1px solid var(--line);padding:12px 0 4px;margin-top:10px}
+.problem section h3{font:700 .8rem var(--ui);text-transform:uppercase;letter-spacing:.07em;color:var(--accent);margin:0 0 8px;padding:0;border:0}
+.idea p{margin:6px 0}
+.idea code,.examq code,.steps code,.trap code{font-family:var(--mono);font-size:.92em;background:var(--code);padding:0 4px;border-radius:4px}
+.verdict{font:600 .95rem var(--ui);margin:12px 0 0}
+.verdict.ok{color:var(--ok)} .verdict.no{color:var(--warn)}
+.steps{margin:4px 0 8px;padding-left:24px}
+.steps li{margin:8px 0;padding:8px 12px;background:var(--card);border:1px solid var(--line);border-radius:8px}
+.trap{background:var(--tint);border-left:4px solid var(--accent);border-radius:8px;padding:10px 14px;margin:10px 0 4px}
+.gotit{display:flex;gap:8px;align-items:center;font:600 .9rem var(--ui);min-height:40px}
+.gotit input{width:20px;height:20px}
+.endrow{border-top:1px solid var(--line);padding-top:12px;margin-top:16px}
+.navrow{justify-content:space-between}
+a.btn{text-decoration:none;display:inline-flex;align-items:center}
