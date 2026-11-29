@@ -19,7 +19,7 @@
       blurb: "Networking from the OSI model to subnetting, VLSM, IPv6, VLANs and routing, with long-question practice for the exam.",
       tint: "#9C4A2E", tintDark: "#E0916E",
       sites: [
-        { label: "NetAcad Quiz: 934 questions from your Cisco course", tag: "Quiz", href: "icnf102-netacad/", isNew: true,
+        { label: "NetAcad Quiz: 926 questions from your Cisco course", tag: "Quiz", href: "icnf102-netacad/", isNew: true,
           desc: "The full question pools of the 6 ITN checkpoint exams, the Practice Final and all 17 module quizzes, with Cisco's answers and explanations. Sets of 15, 20 or 25, a hint on every question." },
         { label: "Exam Simulator: full practice exam", tag: "Exam", href: "icnf102-exam-sim/", isNew: true,
           desc: "A timed exam in the real order: multiple choice, short questions, a VLSM table, then long questions. New questions every attempt, marked only when you finish." },
