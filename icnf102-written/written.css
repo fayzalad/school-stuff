@@ -1,0 +1,42 @@
+/* ICNF102 Written Answers + Exam Simulator: extras on top of exam.css */
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
+.topics h3{font:700 .72rem var(--ui);text-transform:uppercase;letter-spacing:.07em;color:var(--muted);margin:14px 0 6px;padding:0;border:0}
+.qlist .tbtn{font-weight:500}
+.tbtn .sc{font:600 .74rem var(--mono);white-space:nowrap}
+.sc.full{color:var(--ok)} .sc.part{color:var(--warn)} .sc.zero{color:var(--warn)}
+.wq h2{margin:6px 0 10px}
+.wq .qbody p{margin:6px 0}
+.wq .qbody,.wq .model,.pts{overflow-wrap:anywhere}
+.qbody code,.model code,.pts code,.note code{font-family:var(--mono);font-size:.92em;background:var(--code);padding:0 4px;border-radius:4px}
+.note{font-size:.88rem;color:var(--muted);margin:4px 0 10px}
+.marks{font:700 .8rem var(--ui);color:var(--accent);white-space:nowrap}
+.extra{display:inline-block;font:700 .72rem var(--ui);color:var(--warn);border:1px solid var(--warn);border-radius:6px;padding:1px 6px;margin-left:6px}
+textarea.ans{width:100%;min-height:170px;box-sizing:border-box;font:1rem/1.5 var(--ui);padding:12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);resize:vertical}
+textarea.ans.code{font-family:var(--mono);font-size:.92rem}
+textarea.ans:focus{outline:2px solid var(--accent);outline-offset:1px}
+.wc{font:600 .78rem var(--ui);color:var(--muted);margin:4px 0 0}
+.scheme{border-top:1px solid var(--line);margin-top:16px;padding-top:12px}
+.scheme h3,.model h3{font:700 .8rem var(--ui);text-transform:uppercase;letter-spacing:.07em;color:var(--accent);margin:0 0 8px;padding:0;border:0}
+.pts{list-style:none;margin:0;padding:0}
+.pts li{margin:0 0 8px}
+.pts label{display:flex;gap:12px;align-items:flex-start;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);cursor:pointer;min-height:44px;box-sizing:border-box}
+.pts label:hover{border-color:var(--accent)}
+.pts input{flex:none;width:22px;height:22px;margin:1px 0 0}
+.pts .pt{flex:1}
+.pts .pm{flex:none;font:700 .8rem var(--ui);color:var(--accent)}
+.pts li.got label{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 10%,var(--card))}
+.total{font:700 1.05rem var(--ui);margin:12px 0 4px}
+.total.full{color:var(--ok)}
+.model{margin-top:16px;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+.model .lbl{font:700 .8rem var(--ui);color:var(--muted);margin:10px 0 4px}
+.model ol{padding-left:22px} .model li{margin:5px 0}
+.model pre{background:var(--code);padding:10px 12px;border-radius:8px;overflow:auto;font:.86rem/1.45 var(--mono);margin:8px 0}
+.model pre code{background:none;padding:0}
+.tblwrap{overflow-x:auto;margin:8px 0}
+.tblwrap table{border-collapse:collapse;font-size:.88rem;min-width:100%}
+.tblwrap th,.tblwrap td{border:1px solid var(--line);padding:5px 8px;text-align:left;white-space:nowrap}
+.tblwrap th{background:var(--tint)}
+.howmark{background:var(--tint);border-left:4px solid var(--accent);border-radius:8px;padding:10px 14px;margin:0 0 14px;font-size:.92rem}
+.navrow{justify-content:space-between}
+.sumbar{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px;font:600 .85rem var(--ui);color:var(--muted)}
+@media print{ textarea.ans{min-height:0;border:1px solid #999} }

@@ -1,0 +1,41 @@
+/* ICNF102 Exam Simulator */
+.wrap.sim{max-width:1100px}
+header.top .inner{max-width:1280px}
+@media (min-width:1500px){ .wrap.sim{max-width:1200px} body{font-size:19px} }
+.simbar{position:sticky;top:0;z-index:20;background:var(--panel);border-bottom:1px solid var(--line);box-shadow:0 2px 8px rgba(0,0,0,.06)}
+.simbar .inner{max-width:1100px;margin:0 auto;padding:8px 16px;display:flex;gap:10px;align-items:center}
+.secnav{display:flex;gap:6px;overflow-x:auto;flex:1;scrollbar-width:thin}
+.secbtn{flex:none;display:flex;gap:6px;align-items:center;padding:8px 12px;border:1px solid var(--line);border-radius:9px;background:var(--card);color:var(--ink);font:600 .85rem var(--ui);cursor:pointer;min-height:40px;white-space:nowrap}
+.secbtn b{color:var(--accent)}
+.secbtn span{font:600 .75rem var(--mono);color:var(--muted)}
+.secbtn.on{border-color:var(--accent);background:var(--tint)}
+.timer{flex:none;font:700 1rem var(--mono);color:var(--ink);padding:6px 10px;border-radius:8px;background:var(--card);border:1px solid var(--line)}
+.timer.low{color:var(--warn);border-color:var(--warn)}
+.timer.over{color:#fff;background:var(--warn);border-color:var(--warn)}
+#main h2 .marks{font-size:.85rem;margin-left:8px}
+.simq{display:grid;grid-template-columns:34px minmax(0,1fr);gap:6px;padding:16px 0;border-top:1px solid var(--line)}
+.simq .qn{font:700 1rem var(--ui);color:var(--accent);padding-top:3px}
+.simq .qb{min-width:0}
+.simq .qtext{font-size:1.08rem}
+.opt.sel{border-color:var(--accent);background:var(--tint);box-shadow:inset 0 0 0 1px var(--accent)}
+.opt.sel .ol{background:var(--accent);color:#fff}
+.simq textarea.ans{min-height:150px;margin-top:8px}
+.vt table{min-width:860px}
+.vt td{padding:4px}
+.vt td.hn{font:700 1rem var(--mono);text-align:center}
+.vin{width:100%;box-sizing:border-box;font:.95rem var(--mono);padding:8px;border-radius:7px;border:1px solid var(--line);background:var(--card);color:var(--ink);min-height:40px}
+.vin:focus{outline:2px solid var(--accent)}
+.vin.ok{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 12%,var(--card))}
+.vin.no{border-color:var(--warn);background:color-mix(in srgb,var(--warn) 10%,var(--card))}
+.fix{display:block;font:600 .75rem var(--mono);color:var(--ok);margin-top:2px}
+details.model summary{cursor:pointer;font:700 .85rem var(--ui);color:var(--accent);min-height:32px}
+.startlist li{margin:6px 0}
+.startgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px;margin:16px 0}
+.startcard{border:1px solid var(--line);border-radius:12px;background:var(--card);padding:16px;display:flex;flex-direction:column;gap:10px}
+.startcard h3{margin:0;padding:0;border:0}
+.startcard p{margin:0}
+.startcard label{display:flex;flex-direction:column;gap:4px;font:600 .85rem var(--ui);color:var(--muted)}
+.startcard select{font:600 1rem var(--ui);padding:9px;border-radius:9px;border:1px solid var(--line);background:var(--panel);color:var(--ink);min-height:44px}
+.restbl td.g{color:var(--ok);font-weight:700} .restbl td.m{color:var(--accent);font-weight:700} .restbl td.b{color:var(--warn);font-weight:700}
+.histh{margin-top:24px}
+@media (max-width:600px){ .simbar .inner{padding:6px 10px} .secbtn{padding:7px 9px} .timer{font-size:.9rem} .simq{grid-template-columns:26px minmax(0,1fr)} }

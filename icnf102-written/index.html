@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en" data-mod="icnf">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ICNF102 Written Answers</title>
+<script>
+(function(){try{var t=localStorage.getItem("school_stuff_theme");if(t==="light"||t==="dark"||t==="paper")document.documentElement.setAttribute("data-theme",t);}catch(e){}})();
+</script>
+<link rel="stylesheet" href="../icnf102-shared/theme.css">
+<link rel="stylesheet" href="../icnf102-subnetting/app.css">
+<link rel="stylesheet" href="../icnf102-subnet-mcq/mcq.css">
+<link rel="stylesheet" href="../icnf102-exam-quiz/exam.css">
+<link rel="stylesheet" href="written.css">
+<link rel="stylesheet" href="../shared/look.css">
+</head>
+<body>
+<button class="themebtn" id="themebtn" type="button" aria-label="Switch theme"></button>
+<header class="top"><div class="inner">
+<a class="back" href="../">&larr; All modules</a>
+<h1>ICNF102 &mdash; Written Answers</h1>
+<p class="sub">Practice for the short-question and long-question sections. Write your answer first, then open the mark scheme and tick only the points you actually wrote. That is how a marker reads it.</p>
+<div class="badges">
+<span class="badge"><b>Marked:</b> <span id="stDone">0</span> / <span id="stTot">0</span></span>
+<span class="badge"><b>Marks:</b> <span id="stMarks">0</span></span>
+<a class="badge" href="../icnf102-exam-sim/" style="text-decoration:none">Exam Simulator &rarr;</a>
+<a class="badge" href="../icnf102-exam-workshop/" style="text-decoration:none">Exam Workshop &rarr;</a>
+</div>
+</div></header>
+
+<div class="wrap exam">
+  <aside class="topics" aria-label="Questions">
+    <div class="chips" id="kinds"></div>
+    <label class="wrongonly"><input type="checkbox" id="extra"> Include extras not in the slides</label>
+    <div class="qlist" id="side"></div>
+  </aside>
+  <main>
+    <div class="mobilepick">
+      <div class="chips" id="kindsM"></div>
+      <label for="pick">Question</label><select id="pick"></select>
+    </div>
+    <div class="problem wq" id="card"></div>
+    <div class="foot"><span>Questions and mark schemes come from your practice papers and notes (the &ldquo;with memos&rdquo; files).</span><span>Answers are saved in this browser only</span></div>
+  </main>
+</div>
+
+<script src="written.js"></script>
+<script>
+(function(){
+  "use strict";
+  var $ = function(id){ return document.getElementById(id); };
+  var KEY = "icnf_written_v1";
+  var W = window.WRITTEN, byId = {};
+  W.forEach(function(q,i){ q.i = i; byId[q.id] = q; q.plain = q.q.replace(/<[^>]+>/g,"").replace(/&amp;/g,"&").replace(/&lt;/g,"<").replace(/&gt;/g,">"); });
+  var S; try{ S = JSON.parse(localStorage.getItem(KEY)) || null; }catch(e){ S = null; }
+  if(!S) S = { cur:"o18", kind:"all", extra:false, ans:{}, open:{}, ticks:{} };
+  function save(){ try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} }
+  var KINDS = [["all","All"],["short","Short"],["long","Long"],["vlsm","VLSM"]];
+  var KLABEL = {short:"Short question", long:"Long question", vlsm:"VLSM question"};
+
+  function list(){ return W.filter(function(q){ return (S.kind==="all" || q.kind===S.kind) && (S.extra || !q.extra); }); }
+  function score(q){ var t = S.ticks[q.id]; if(!t) return 0; return t.reduce(function(n,i){ return n + (q.points[i] ? q.points[i].m : 0); }, 0); }
+  function scTag(q){
+    if(!S.open[q.id]) return S.ans[q.id] ? '<span class="sc">written</span>' : '';
+    var s = score(q); return '<span class="sc '+(s>=q.marks?'full':s>0?'part':'zero')+'">'+s+'/'+q.marks+'</span>';
+  }
+  function short(s,n){ return s.length>n ? s.slice(0,n-1).replace(/\s+\S*$/,"")+'…' : s; }
+  function esc(s){ var d=document.createElement("div"); d.textContent=s; return d.innerHTML; }
+
+  function renderSide(){
+    var L = list(); if(!L.some(function(q){ return q.id===S.cur; }) && L.length) S.cur = L[0].id;
+    var chips = KINDS.map(function(k){ var n = W.filter(function(q){ return (k[0]==="all"||q.kind===k[0]) && (S.extra||!q.extra); }).length;
+      return '<button type="button" class="chip'+(S.kind===k[0]?' on':'')+'" data-k="'+k[0]+'">'+k[1]+' ('+n+')</button>'; }).join("");
+    $("kinds").innerHTML = chips; $("kindsM").innerHTML = chips;
+    Array.prototype.forEach.call(document.querySelectorAll("#kinds .chip, #kindsM .chip"), function(b){ b.onclick = function(){ S.kind = b.dataset.k; save(); renderSide(); render(); }; });
+    var h = "", last = null;
+    L.forEach(function(q){
+      if(q.set!==last){ h += '<h3>'+esc(q.set)+'</h3>'; last = q.set; }
+      h += '<button type="button" class="tbtn'+(S.cur===q.id?' on':'')+'" data-id="'+q.id+'"><span>'+esc(short(q.plain,58))+'</span>'+scTag(q)+'</button>';
+    });
+    $("side").innerHTML = h;
+    Array.prototype.forEach.call($("side").querySelectorAll(".tbtn"), function(b){ b.onclick = function(){ go(b.dataset.id); }; });
+    $("pick").innerHTML = L.map(function(q,k){ return '<option value="'+q.id+'"'+(S.cur===q.id?' selected':'')+'>'+(k+1)+'. '+esc(short(q.plain,60))+' ['+q.marks+']'+(S.open[q.id]?' – '+score(q)+'/'+q.marks:'')+'</option>'; }).join("");
+    var done = W.filter(function(q){ return S.open[q.id]; });
+    $("stDone").textContent = done.length; $("stTot").textContent = W.filter(function(q){ return S.extra||!q.extra; }).length;
+    $("stMarks").textContent = done.reduce(function(n,q){ return n+score(q); },0)+' / '+done.reduce(function(n,q){ return n+q.marks; },0);
+  }
+  function go(id){ S.cur = id; save(); renderSide(); render(); window.scrollTo({top:0, behavior:"smooth"}); }
+  $("pick").onchange = function(){ go(this.value); };
+  $("extra").checked = !!S.extra;
+  $("extra").onchange = function(){ S.extra = this.checked; save(); renderSide(); render(); };
+
+  function render(){
+    var L = list(), q = byId[S.cur];
+    if(!q){ $("card").innerHTML = '<p class="given">No questions in this filter.</p>'; return; }
+    var k = L.indexOf(q), open = !!S.open[q.id], isCode = /Configuration/.test(q.set);
+    var h = '<div class="problem-top"><span class="tag">'+KLABEL[q.kind]+' &middot; '+esc(q.set)+'</span><span class="sp"></span><span class="marks">'+q.marks+' marks</span></div>'
+      + (q.extra ? '<p class="note"><span class="extra">Extra</span> Asked in a practice paper but not in your course slides. Lower priority.</p>' : '')
+      + '<div class="qbody qtext">'+q.q+'</div>'
+      + (q.note ? '<p class="note">'+q.note+'</p>' : '')
+      + (k===0 && !open && !S.ans[q.id] ? '<div class="howmark"><b>How marks work:</b> roughly one mark per correct point. A '+q.marks+'-mark question wants about '+q.marks+' separate facts or steps, so write them as separate sentences or lines, not one vague paragraph.</div>' : '')
+      + '<label for="ans" class="lbl" style="font:700 .8rem var(--ui);color:var(--muted)">YOUR ANSWER'+(isCode?' (write the commands, one per line)':'')+'</label>'
+      + '<textarea id="ans" class="ans'+(isCode?' code':'')+'" spellcheck="'+(isCode?'false':'true')+'" placeholder="'+(isCode?'S1(config)# ...':'Write it the way you would in the exam…')+'">'+esc(S.ans[q.id]||"")+'</textarea>'
+      + '<p class="wc" id="wc"></p>'
+      + '<div class="checkwrap">';
+    if(!open) h += '<button class="btn pri" id="markBtn" type="button">Mark my answer</button>';
+    else h += '<button class="btn sm" id="hideBtn" type="button">Hide the mark scheme and try again</button>';
+    h += '</div>';
+    if(open){
+      var s = score(q);
+      h += '<section class="scheme"><h3>Mark scheme: tick each point your answer actually makes</h3><ul class="pts">';
+      q.points.forEach(function(p,i){ var on = (S.ticks[q.id]||[]).indexOf(i)>=0;
+        h += '<li class="'+(on?'got':'')+'"><label><input type="checkbox" data-i="'+i+'"'+(on?' checked':'')+'><span class="pt">'+p.t+'</span><span class="pm">'+p.m+' mark'+(p.m>1?'s':'')+'</span></label></li>'; });
+      h += '</ul><p class="total'+(s>=q.marks?' full':'')+'">Your mark: '+s+' / '+q.marks+'</p>'
+        + '<p class="note">'+(s>=q.marks?'Full marks.':'For each point you missed, add it to your answer above in your own words, then move on.')+'</p></section>';
+      if(q.model) h += '<section class="model"><h3>Model answer / working</h3>'+q.model+'</section>';
+    }
+    h += '<div class="checkwrap navrow">'
+      + (k>0 ? '<button class="btn" id="prevBtn" type="button">&larr; Previous</button>' : '<span></span>')
+      + (k<L.length-1 ? '<button class="btn pri" id="nextBtn" type="button">Next question &rarr;</button>' : '<a class="btn pri" href="../icnf102-exam-sim/">Try the Exam Simulator &rarr;</a>')
+      + '</div>';
+    $("card").innerHTML = h;
+    var ta = $("ans");
+    function wc(){ var n = (ta.value.trim().match(/\S+/g)||[]).length; $("wc").textContent = n ? n+' words' : ''; }
+    wc();
+    ta.oninput = function(){ S.ans[q.id] = ta.value; if(!ta.value) delete S.ans[q.id]; save(); wc(); };
+    ta.onchange = function(){ renderSide(); };
+    if($("markBtn")) $("markBtn").onclick = function(){
+      if(!ta.value.trim() && !confirm("You haven't written anything yet. Show the mark scheme anyway?")) return;
+      S.open[q.id] = true; if(!S.ticks[q.id]) S.ticks[q.id] = []; save(); renderSide(); render();
+    };
+    if($("hideBtn")) $("hideBtn").onclick = function(){ S.open[q.id] = false; S.ticks[q.id] = []; save(); renderSide(); render(); };
+    Array.prototype.forEach.call($("card").querySelectorAll(".pts input"), function(c){ c.onchange = function(){
+      var t = S.ticks[q.id] || (S.ticks[q.id] = []), i = +c.dataset.i, at = t.indexOf(i);
+      if(c.checked && at<0) t.push(i); if(!c.checked && at>=0) t.splice(at,1);
+      save(); renderSide(); var y = window.scrollY; render(); window.scrollTo(0,y); }; });
+    if($("prevBtn")) $("prevBtn").onclick = function(){ go(L[k-1].id); };
+    if($("nextBtn")) $("nextBtn").onclick = function(){ go(L[k+1].id); };
+  }
+  renderSide(); render();
+})();
+</script>
+<script src="../icnf102-shared/theme.js"></script>
+<script src="../shared/chrome.js" defer></script>
+</body>
+</html>

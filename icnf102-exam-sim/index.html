@@ -1,0 +1,321 @@
+<!doctype html>
+<html lang="en" data-mod="icnf">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ICNF102 Exam Simulator</title>
+<script>
+(function(){try{var t=localStorage.getItem("school_stuff_theme");if(t==="light"||t==="dark"||t==="paper")document.documentElement.setAttribute("data-theme",t);}catch(e){}})();
+</script>
+<link rel="stylesheet" href="../icnf102-shared/theme.css">
+<link rel="stylesheet" href="../icnf102-subnetting/app.css">
+<link rel="stylesheet" href="../icnf102-subnet-mcq/mcq.css">
+<link rel="stylesheet" href="../icnf102-exam-quiz/exam.css">
+<link rel="stylesheet" href="../icnf102-written/written.css">
+<link rel="stylesheet" href="sim.css">
+<link rel="stylesheet" href="../shared/look.css">
+</head>
+<body>
+<button class="themebtn" id="themebtn" type="button" aria-label="Switch theme"></button>
+<header class="top"><div class="inner">
+<a class="back" href="../">&larr; All modules</a>
+<h1>ICNF102 &mdash; Exam Simulator</h1>
+<p class="sub">A full practice exam in the same order as the real one: multiple choice, short questions, the VLSM table, then long questions. No hints, no marking until you finish. New questions every attempt.</p>
+<div class="badges">
+<span class="badge"><b>Attempts:</b> <span id="stN">0</span></span>
+<span class="badge"><b>Best:</b> <span id="stBest">&ndash;</span></span>
+<a class="badge" href="../icnf102-written/" style="text-decoration:none">Written Answers &rarr;</a>
+<a class="badge" href="../icnf102-exam-quiz/" style="text-decoration:none">Exam Quiz &rarr;</a>
+</div>
+</div></header>
+
+<div class="simbar" id="simbar" hidden><div class="inner">
+  <nav class="secnav" id="secnav" aria-label="Exam sections"></nav>
+  <span class="timer" id="timer"></span>
+</div></div>
+
+<div class="wrap sim"><main id="main"></main></div>
+
+<script src="../icnf102-exam-quiz/bank.js"></script>
+<script src="../icnf102-exam-quiz/subnet-gen.js"></script>
+<script src="../icnf102-written/written.js"></script>
+<script>
+(function(){
+  "use strict";
+  var $ = function(id){ return document.getElementById(id); };
+  var L = ["A","B","C","D"], KEY = "icnf_examsim_v1";
+  var S; try{ S = JSON.parse(localStorage.getItem(KEY)) || null; }catch(e){ S = null; }
+  if(!S) S = { att:null, hist:[] };
+  function save(){ try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} }
+  var WB = {}; window.WRITTEN.forEach(function(q){ WB[q.id] = q; });
+  var BB = {}; window.BANK.forEach(function(q){ BB[q.id] = q; });
+  function esc(s){ var d=document.createElement("div"); d.textContent=s==null?"":String(s); return d.innerHTML; }
+  function shuffle(a){ for(var i=a.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)), t=a[i]; a[i]=a[j]; a[j]=t; } return a; }
+  function rnd(a,b){ return a+Math.floor(Math.random()*(b-a+1)); }
+
+  var FORMATS = {
+    full:  { label:"Full exam",  mcq:20, gen:8, short:4, long:3 },
+    quick: { label:"Short exam", mcq:10, gen:4, short:2, long:1 }
+  };
+  var SECS = [["mcq","A","Multiple choice"],["short","B","Short questions"],["vlsm","C","VLSM"],["long","D","Long questions"]];
+
+  /* ---------- building an attempt ---------- */
+  function pickWritten(kind, n){
+    var pool = shuffle(window.WRITTEN.filter(function(q){ return q.kind===kind && !q.extra; })), out = [], used = {};
+    pool.forEach(function(q){ if(out.length<n && !used[q.set]){ used[q.set]=1; out.push(q.id); } });
+    pool.forEach(function(q){ if(out.length<n && out.indexOf(q.id)<0) out.push(q.id); });
+    return out;
+  }
+  function pickMcq(n, g){
+    var byT = {}; window.BANK.forEach(function(q){ (byT[q.topic]=byT[q.topic]||[]).push(q); });
+    var topics = shuffle(Object.keys(byT)), out = [], k = 0, guard = 0;
+    while(out.length < n-g && guard++ < 500){ var t = topics[k++ % topics.length], q = byT[t][rnd(0,byT[t].length-1)];
+      if(!out.some(function(x){ return x.id===q.id; })) out.push({ id:q.id, ord:shuffle([0,1,2,3]) }); }
+    for(var i=0;i<g;i++){ var x = window.SubnetGen.make(); out.push({ gen:{ q:x.q, opts:x.opts, answer:x.answer, why:x.why, label:x.label } }); }
+    return shuffle(out);
+  }
+  function ip(n){ n=n>>>0; return [(n>>>24)&255,(n>>>16)&255,(n>>>8)&255,n&255].join("."); }
+  function maskStr(p){ return ip(p===0?0:((0xFFFFFFFF<<(32-p))>>>0)); }
+  function makeVlsm(){
+    var bases = [[192,168,rnd(1,250)],[10,rnd(1,250),rnd(0,250)],[172,rnd(16,31),rnd(0,250)]], b = bases[rnd(0,2)];
+    var baseInt = ((b[0]<<24)>>>0) + (b[1]<<16) + (b[2]<<8);
+    var hosts = [rnd(33,110), rnd(15,58), rnd(7,28), rnd(3,13)];
+    var names = shuffle(["A","B","C","D"]);
+    var rows = names.map(function(nm,i){ return { name:nm, hosts:hosts[i] }; });
+    var next = baseInt, alloc = rows.slice().sort(function(x,y){ return y.hosts-x.hosts; });
+    alloc.forEach(function(r){ var h=2; while(Math.pow(2,h)-2 < r.hosts) h++; var size=Math.pow(2,h);
+      r.prefix = 32-h; r.mask = maskStr(r.prefix); r.network = ip(next); r.first = ip(next+1); r.last = ip(next+size-2); r.broadcast = ip(next+size-1); next += size; });
+    rows.sort(function(x,y){ return x.name<y.name?-1:1; });
+    return { base: b.join(".")+".0/24", rows: rows };
+  }
+  function newAttempt(fmt, limit){
+    var F = FORMATS[fmt];
+    S.att = { fmt:fmt, limit:limit, sec:"mcq", elapsed:0, phase:"exam", mcq:pickMcq(F.mcq, F.gen), short:pickWritten("short", F.short),
+              vlsm:makeVlsm(), long:pickWritten("long", F.long), a:{ mcq:{}, w:{}, v:{} }, ticks:{} };
+    save(); startTimer(); render(); window.scrollTo(0,0);
+  }
+
+  /* ---------- timer ---------- */
+  var tick = null;
+  function fmtT(s){ s=Math.max(0,Math.round(s)); var h=Math.floor(s/3600), m=Math.floor(s%3600/60), x=s%60; return (h?h+":"+String(m).padStart(2,"0"):m)+":"+String(x).padStart(2,"0"); }
+  function startTimer(){ if(tick) clearInterval(tick); tick = setInterval(function(){ var A=S.att; if(!A||A.phase!=="exam"){ clearInterval(tick); tick=null; return; } A.elapsed++; if(A.elapsed%5===0) save(); showTime(); }, 1000); showTime(); }
+  function showTime(){ var A=S.att; if(!A) return;
+    if(A.phase!=="exam"){ $("timer").textContent = "Took "+fmtT(A.elapsed); $("timer").className = "timer"; return; }
+    var t = A.limit ? A.limit*60 - A.elapsed : A.elapsed;
+    $("timer").textContent = A.limit ? (t>=0 ? fmtT(t)+" left" : "Time up (+"+fmtT(-t)+")") : fmtT(t);
+    $("timer").className = "timer"+(A.limit && t<0 ? " over" : A.limit && t<300 ? " low" : ""); }
+  document.addEventListener("visibilitychange", function(){ save(); });
+
+  /* ---------- marking helpers ---------- */
+  function parseIp(s){ var m = String(s||"").trim().match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/); if(!m) return null;
+    var o=[+m[1],+m[2],+m[3],+m[4]]; return o.every(function(x){ return x<=255; }) ? o.join(".") : null; }
+  function parseMask(s){ var t = String(s||"").trim(); if(/^\/?\d{1,2}$/.test(t)){ var p=+t.replace("/",""); return p<=32 ? maskStr(p) : null; }
+    var d = parseIp(t); if(d) return d; var parts = t.split(/[.\s]+/);
+    if(parts.length===4 && parts.every(function(x){ return /^[01]{8}$/.test(x); })) return parts.map(function(x){ return parseInt(x,2); }).join("."); return null; }
+  var VCOLS = [["prefix","Prefix"],["mask","Subnet mask"],["network","Network address"],["first","First usable"],["last","Last usable"],["broadcast","Broadcast"]];
+  function vCell(r, k, got){
+    if(k==="prefix"){ var t=String(got||"").trim().replace(/^\//,""); return /^\d{1,2}$/.test(t) && +t===r.prefix; }
+    if(k==="mask") return parseMask(got)===r.mask;
+    return parseIp(got)===r[k];
+  }
+  function mcqItem(it){
+    if(it.gen) return { q:it.gen.q, opts:it.gen.opts, answer:it.gen.answer, why:null, explain:it.gen.why, tag:"Subnetting" };
+    var q = BB[it.id]; return { q:q.q, opts:it.ord.map(function(i){ return q.o[i].t; }), why:it.ord.map(function(i){ return q.o[i].r; }), answer:it.ord.indexOf(q.a) };
+  }
+  function wScore(id){ var q=WB[id], t=S.att.ticks[id]||[]; return t.reduce(function(n,i){ return n+(q.points[i]?q.points[i].m:0); },0); }
+  function totals(){
+    var A=S.att, r = {};
+    var mc = 0; A.mcq.forEach(function(it,i){ if(A.a.mcq[i]===mcqItem(it).answer) mc++; });
+    r.mcq = { got: mc*2, of: A.mcq.length*2, n: mc };
+    r.short = { got: A.short.reduce(function(n,id){ return n+wScore(id); },0), of: A.short.reduce(function(n,id){ return n+WB[id].marks; },0) };
+    r.long  = { got: A.long.reduce(function(n,id){ return n+wScore(id); },0),  of: A.long.reduce(function(n,id){ return n+WB[id].marks; },0) };
+    var vg = 0; A.vlsm.rows.forEach(function(row,i){ VCOLS.forEach(function(c){ if(vCell(row,c[0],(A.a.v[i]||{})[c[0]])) vg++; }); });
+    r.vlsm = { got: vg, of: A.vlsm.rows.length*VCOLS.length };
+    r.got = r.mcq.got+r.short.got+r.vlsm.got+r.long.got; r.of = r.mcq.of+r.short.of+r.vlsm.of+r.long.of;
+    return r;
+  }
+  function answeredCount(sec){
+    var A=S.att;
+    if(sec==="mcq") return [Object.keys(A.a.mcq).length, A.mcq.length];
+    if(sec==="vlsm"){ var n=0, of=0; A.vlsm.rows.forEach(function(r,i){ VCOLS.forEach(function(c){ of++; if(String((A.a.v[i]||{})[c[0]]||"").trim()) n++; }); }); return [n,of]; }
+    return [A[sec].filter(function(id){ return String(A.a.w[id]||"").trim(); }).length, A[sec].length];
+  }
+
+  /* ---------- rendering ---------- */
+  function render(){
+    var A = S.att;
+    renderStats();
+    if(!A){ $("simbar").hidden = true; return renderStart(); }
+    $("simbar").hidden = false;
+    var nav = SECS.map(function(s){ var c = answeredCount(s[0]); var t = A.phase!=="exam" ? totals()[s[0]] : null;
+      return '<button type="button" class="secbtn'+(A.sec===s[0]?' on':'')+'" data-s="'+s[0]+'"><b>'+s[1]+'</b> '+s[2]+' <span>'+(t ? t.got+'/'+t.of : c[0]+'/'+c[1])+'</span></button>'; }).join("")
+      + (A.phase!=="exam" ? '<button type="button" class="secbtn'+(A.sec==="result"?' on':'')+'" data-s="result"><b>&#10003;</b> Result</button>' : '');
+    $("secnav").innerHTML = nav;
+    Array.prototype.forEach.call($("secnav").querySelectorAll(".secbtn"), function(b){ b.onclick = function(){ A.sec = b.dataset.s; save(); render(); window.scrollTo(0,0); }; });
+    var on = $("secnav").querySelector(".on"); if(on) $("secnav").scrollLeft = on.offsetLeft - 8;
+    showTime();
+    if(A.sec==="result") return renderResult();
+    var h = '';
+    if(A.phase==="mark") h += '<div class="howmark"><b>Marking.</b> Multiple choice and the VLSM table are marked for you. For each short and long question, tick only the points your answer actually makes. Then open <b>Result</b>.</div>';
+    if(A.sec==="mcq") h += renderMcq();
+    else if(A.sec==="vlsm") h += renderVlsm();
+    else h += renderWritten(A.sec);
+    var k = SECS.map(function(s){ return s[0]; }).indexOf(A.sec);
+    h += '<div class="checkwrap navrow">'+(k>0?'<button class="btn" data-go="'+SECS[k-1][0]+'" type="button">&larr; Section '+SECS[k-1][1]+'</button>':'<span></span>')
+      + (k<3 ? '<button class="btn pri" data-go="'+SECS[k+1][0]+'" type="button">Section '+SECS[k+1][1]+': '+SECS[k+1][2]+' &rarr;</button>'
+             : (A.phase==="exam" ? '<button class="btn pri" id="finish" type="button">Finish the exam and mark it</button>' : '<button class="btn pri" data-go="result" type="button">See the result &rarr;</button>'))
+      + '</div>';
+    if(A.phase==="exam") h += '<p class="backlink"><button class="linkbtn" id="abandon" type="button">Abandon this attempt</button></p>';
+    $("main").innerHTML = h;
+    wire();
+  }
+
+  function renderMcq(){
+    var A=S.att, marking = A.phase!=="exam";
+    var h = '<h2>Section A &mdash; Multiple choice <span class="marks">'+A.mcq.length*2+' marks</span></h2><p class="given">Choose one answer for each question. 2 marks each.</p>';
+    A.mcq.forEach(function(it,i){
+      var m = mcqItem(it), pick = A.a.mcq[i];
+      h += '<div class="simq" id="mq'+i+'"><div class="qn">'+(i+1)+'.</div><div class="qb"><div class="qtext">'+m.q+'</div><div class="opts">';
+      m.opts.forEach(function(o,j){ var cls="opt"+(pick===j?' sel':'');
+        if(marking){ if(j===m.answer) cls+=" right"; else if(j===pick) cls+=" wrong"; }
+        h += '<button class="'+cls+'" type="button" data-q="'+i+'" data-j="'+j+'"'+(marking?' disabled':'')+'><span class="ol">'+L[j]+'</span><span class="ot">'+o+'</span></button>'; });
+      h += '</div>';
+      if(marking){
+        var ok = pick===m.answer;
+        h += '<div class="result '+(ok?'ok':'no')+'"><b>'+(ok?'Correct (+2).':(pick==null?'Not answered.':'Wrong.')+' The answer is '+L[m.answer]+'.')+'</b> '
+          + (m.why ? m.why[m.answer] : m.explain) + '</div>';
+      }
+      h += '</div></div>';
+    });
+    return h;
+  }
+
+  function renderVlsm(){
+    var A=S.att, V=A.vlsm, marking = A.phase!=="exam";
+    var h = '<h2>Section C &mdash; VLSM <span class="marks">'+V.rows.length*VCOLS.length+' marks</span></h2>'
+      + '<div class="qtext">You are given the network <b><code>'+V.base+'</code></b>. Use VLSM to give each LAN its own subnet, allocating the <b>largest first</b> from the start of the block. Complete the table.</div>'
+      + '<div class="tblwrap vt"><table><tr><th>LAN</th><th>Hosts needed</th>'+VCOLS.map(function(c){ return '<th>'+c[1]+'</th>'; }).join("")+'</tr>';
+    V.rows.forEach(function(r,i){
+      var a = A.a.v[i] || {};
+      h += '<tr><th>'+r.name+'</th><td class="hn">'+r.hosts+'</td>';
+      VCOLS.forEach(function(c){
+        var val = a[c[0]]||"", cls = "";
+        if(marking){ cls = vCell(r,c[0],val) ? " ok" : " no"; }
+        h += '<td><input class="vin'+cls+'" data-r="'+i+'" data-c="'+c[0]+'" value="'+esc(val)+'" inputmode="decimal" autocomplete="off" spellcheck="false" aria-label="LAN '+r.name+' '+c[1]+'"'+(marking?' readonly':'')+' placeholder="'+(c[0]==="prefix"?'/':'')+'">'
+          + (marking && cls===" no" ? '<span class="fix">'+(c[0]==="prefix"?'/'+r.prefix:r[c[0]])+'</span>' : '') + '</td>';
+      });
+      h += '</tr>';
+    });
+    h += '</table></div>';
+    if(!marking) h += '<p class="note">Prefix accepts 26 or /26. Mask accepts dotted decimal (255.255.255.192). 1 mark per box.</p>';
+    else {
+      var sorted = V.rows.slice().sort(function(x,y){ return y.hosts-x.hosts; });
+      h += '<section class="model"><h3>Working</h3><ol>'
+        + '<li>Sort largest first: '+sorted.map(function(r){ return r.name+' ('+r.hosts+')'; }).join(', ')+'.</li>'
+        + sorted.map(function(r){ var hb=32-r.prefix; return '<li><b>LAN '+r.name+'</b> needs '+r.hosts+': 2^'+hb+' &minus; 2 = '+(Math.pow(2,hb)-2)+' &ge; '+r.hosts+' &rarr; /'+r.prefix+' ('+r.mask+'), block '+Math.pow(2,hb)+'. '+r.network+' to '+r.broadcast+'.</li>'; }).join('')
+        + '</ol></section>';
+    }
+    return h;
+  }
+
+  function renderWritten(sec){
+    var A=S.att, marking = A.phase!=="exam", ids = A[sec], sl = sec==="short" ? ["B","Short questions"] : ["D","Long questions"];
+    var h = '<h2>Section '+sl[0]+' &mdash; '+sl[1]+' <span class="marks">'+ids.reduce(function(n,id){ return n+WB[id].marks; },0)+' marks</span></h2>'
+      + '<p class="given">'+(sec==="short"?'Answer briefly and precisely: about one clear point per mark.':'Answer in detail and show all working. Aim for one separate point or step per mark.')+'</p>';
+    ids.forEach(function(id,n){
+      var q = WB[id], code = /Configuration/.test(q.set);
+      h += '<div class="simq wq"><div class="qn">'+(n+1)+'.</div><div class="qb"><div class="problem-top"><span class="tag">'+esc(q.set)+'</span><span class="sp"></span><span class="marks">'+q.marks+' marks</span></div>'
+        + '<div class="qbody qtext">'+q.q+'</div>'
+        + '<textarea class="ans'+(code?' code':'')+'" data-id="'+id+'" spellcheck="'+(!code)+'"'+(marking?' readonly':'')+' placeholder="'+(marking?'(no answer written)':'Your answer…')+'">'+esc(A.a.w[id]||"")+'</textarea>';
+      if(marking){
+        var s = wScore(id), t = A.ticks[id]||[];
+        h += '<section class="scheme"><h3>Tick each point your answer makes</h3><ul class="pts">';
+        q.points.forEach(function(p,i){ var on = t.indexOf(i)>=0;
+          h += '<li class="'+(on?'got':'')+'"><label><input type="checkbox" data-id="'+id+'" data-i="'+i+'"'+(on?' checked':'')+'><span class="pt">'+p.t+'</span><span class="pm">'+p.m+'</span></label></li>'; });
+        h += '</ul><p class="total'+(s>=q.marks?' full':'')+'">'+s+' / '+q.marks+'</p></section>';
+        if(q.model) h += '<details class="model"><summary>Model answer / working</summary>'+q.model+'</details>';
+      }
+      h += '</div></div>';
+    });
+    return h;
+  }
+
+  function renderResult(){
+    var A=S.att, r = totals(), pct = Math.round(100*r.got/r.of);
+    var rows = SECS.map(function(s){ var t=r[s[0]], p=Math.round(100*t.got/t.of); return '<tr><td><b>'+s[1]+'</b> '+s[2]+'</td><td>'+t.got+' / '+t.of+'</td><td class="'+(p>=70?'g':p>=50?'m':'b')+'">'+p+'%</td></tr>'; }).join("");
+    var weak = SECS.slice().sort(function(x,y){ return r[x[0]].got/r[x[0]].of - r[y[0]].got/r[y[0]].of; })[0];
+    var tip = { mcq:'Multiple choice was your weakest. Do sets in the <a href="../icnf102-exam-quiz/">Exam Quiz</a> (redo wrong ones) and the subnetting sets.',
+                short:'Short questions were your weakest. Practise in <a href="../icnf102-written/">Written Answers</a> (Short filter) and learn the exact keywords in each mark scheme.',
+                vlsm:'The VLSM table was your weakest. Do two or three in the <a href="../icnf102-vlsm/">VLSM Bench</a>, then come back.',
+                long:'Long questions were your weakest. Practise in <a href="../icnf102-written/">Written Answers</a> (Long filter): one separate point or step per mark.' }[weak[0]];
+    var h = '<h2>Result: '+r.got+' / '+r.of+' ('+pct+'%)</h2>'
+      + '<p class="given">'+FORMATS[A.fmt].label+' &middot; time taken '+fmtT(A.elapsed)+(A.limit?' (limit '+A.limit+' min)':'')+'</p>'
+      + '<div class="tblwrap"><table class="restbl"><tr><th>Section</th><th>Marks</th><th>%</th></tr>'+rows+'</table></div>'
+      + '<div class="howmark">'+tip+'</div>';
+    if(A.phase==="mark") h += '<p class="note">Written marks count only the points you ticked. Check sections B and D are fully ticked before you save.</p><div class="checkwrap"><button class="btn pri" id="saveRes" type="button">Save this result</button></div>';
+    else h += '<div class="checkwrap"><button class="btn pri" id="again" type="button">Start a new exam</button></div>';
+    $("main").innerHTML = h; wire();
+  }
+
+  function renderStart(){
+    var h = '<h2>Before you start</h2>'
+      + '<ol class="given startlist"><li><b>Section A</b> &mdash; multiple choice from every topic, including exam-style subnetting.</li><li><b>Section B</b> &mdash; short questions (define, list, briefly explain, quick calculations).</li><li><b>Section C</b> &mdash; one VLSM table: four LANs A&ndash;D with different host counts.</li><li><b>Section D</b> &mdash; long questions (processes, scenarios, configs, full subnetting).</li></ol>'
+      + '<p class="given">Do it like the real thing: paper and pen for working, no notes, no other tabs. Your answers save as you go, so closing the page does not lose them. Nothing is marked until you press <b>Finish</b>.</p>'
+      + '<div class="startgrid">';
+    Object.keys(FORMATS).forEach(function(k){ var F=FORMATS[k];
+      h += '<div class="startcard"><h3>'+F.label+'</h3><p>'+F.mcq+' multiple choice ('+F.gen+' of them subnetting), '+F.short+' short, 1 VLSM table, '+F.long+' long.</p>'
+        + '<label>Time limit <select data-lim="'+k+'"><option value="0">No limit (just time me)</option>'+(k==="full"?'<option value="90">90 minutes</option><option value="120" selected>2 hours</option><option value="180">3 hours</option>':'<option value="45" selected>45 minutes</option><option value="60">1 hour</option>')+'</select></label>'
+        + '<button class="btn pri" type="button" data-start="'+k+'">Start the '+F.label.toLowerCase()+'</button></div>'; });
+    h += '</div><p class="note">I don\'t know your real exam\'s length or mark split, so pick a limit that matches what your lecturer told you.</p>';
+    if(S.hist.length){
+      h += '<h3 class="histh">Your past attempts</h3><div class="tblwrap"><table class="restbl"><tr><th>Date</th><th>Exam</th><th>Total</th><th>A</th><th>B</th><th>C</th><th>D</th><th>Time</th></tr>'
+        + S.hist.slice().reverse().map(function(x){ return '<tr><td>'+esc(x.d)+'</td><td>'+esc(x.f)+'</td><td><b>'+x.p+'%</b></td>'+['mcq','short','vlsm','long'].map(function(k){ return '<td>'+x[k]+'</td>'; }).join('')+'<td>'+fmtT(x.t)+'</td></tr>'; }).join('')
+        + '</table></div>';
+    }
+    $("main").innerHTML = h;
+    Array.prototype.forEach.call($("main").querySelectorAll("[data-start]"), function(b){ b.onclick = function(){
+      var k = b.dataset.start, lim = +$("main").querySelector('[data-lim="'+k+'"]').value; newAttempt(k, lim); }; });
+  }
+
+  function renderStats(){
+    $("stN").textContent = S.hist.length;
+    $("stBest").textContent = S.hist.length ? Math.max.apply(null, S.hist.map(function(x){ return x.p; }))+'%' : '–';
+  }
+
+  function wire(){
+    var A = S.att;
+    Array.prototype.forEach.call($("main").querySelectorAll(".opt[data-q]"), function(b){ b.onclick = function(){
+      var i=+b.dataset.q, j=+b.dataset.j; if(A.a.mcq[i]===j) delete A.a.mcq[i]; else A.a.mcq[i]=j; save();
+      Array.prototype.forEach.call($("mq"+i).querySelectorAll(".opt"), function(o){ o.classList.toggle("sel", A.a.mcq[i]===+o.dataset.j); });
+      updNav(); }; });
+    Array.prototype.forEach.call($("main").querySelectorAll("textarea.ans[data-id]"), function(t){ t.oninput = function(){ A.a.w[t.dataset.id] = t.value; save(); updNav(); }; });
+    Array.prototype.forEach.call($("main").querySelectorAll("input.vin"), function(t){ t.oninput = function(){ var r=+t.dataset.r; (A.a.v[r]=A.a.v[r]||{})[t.dataset.c] = t.value; save(); updNav(); }; });
+    Array.prototype.forEach.call($("main").querySelectorAll(".pts input[data-id]"), function(c){ c.onchange = function(){
+      var t = A.ticks[c.dataset.id] || (A.ticks[c.dataset.id] = []), i=+c.dataset.i, at=t.indexOf(i);
+      if(c.checked && at<0) t.push(i); if(!c.checked && at>=0) t.splice(at,1); save();
+      var y = window.scrollY; render(); window.scrollTo(0,y); }; });
+    Array.prototype.forEach.call($("main").querySelectorAll("[data-go]"), function(b){ b.onclick = function(){ A.sec = b.dataset.go; save(); render(); window.scrollTo(0,0); }; });
+    if($("finish")) $("finish").onclick = function(){
+      var miss = SECS.map(function(s){ var c=answeredCount(s[0]); return c[1]-c[0] ? (c[1]-c[0])+' unanswered in '+s[1] : ''; }).filter(Boolean);
+      if(!confirm((miss.length ? 'You still have: '+miss.join(', ')+'.\n\n' : '')+'Finish the exam and start marking? You can\'t change answers after this.')) return;
+      A.phase = "mark"; A.sec = "mcq"; save(); render(); window.scrollTo(0,0); };
+    if($("abandon")) $("abandon").onclick = function(){ if(confirm("Throw away this attempt? Nothing will be saved.")){ S.att = null; save(); render(); } };
+    if($("saveRes")) $("saveRes").onclick = function(){
+      var r = totals(), d = new Date();
+      S.hist.push({ d: d.toISOString().slice(0,10), f: FORMATS[A.fmt].label, p: Math.round(100*r.got/r.of), t: A.elapsed,
+        mcq: r.mcq.got+'/'+r.mcq.of, short: r.short.got+'/'+r.short.of, vlsm: r.vlsm.got+'/'+r.vlsm.of, long: r.long.got+'/'+r.long.of });
+      A.phase = "done"; save(); render(); };
+    if($("again")) $("again").onclick = function(){ S.att = null; save(); render(); window.scrollTo(0,0); };
+  }
+  function updNav(){
+    Array.prototype.forEach.call($("secnav").querySelectorAll(".secbtn"), function(b){ var s=b.dataset.s; if(s==="result") return; var c=answeredCount(s); b.querySelector("span").textContent = c[0]+'/'+c[1]; });
+  }
+
+  render();
+  if(S.att && S.att.phase==="exam") startTimer();
+})();
+</script>
+<script src="../icnf102-shared/theme.js"></script>
+<script src="../shared/chrome.js" defer></script>
+</body>
+</html>
