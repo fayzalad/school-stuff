@@ -191,7 +191,7 @@
 
   /* ---------- rendering ---------- */
   function field(key,label,value,kind,fb){
-    var cls="field"+(kind==="sm"?" sm":kind==="ip"?" ip":"")+(fb?(fb.ok?" ok":" no"):"");
+    var cls="field"+(kind==="sm"?" sm":kind==="ip"?" ip":"")+(fb?(fb.ok===null?" part":fb.ok?" ok":" no"):"");
     return '<div class="'+cls+'"><label for="f_'+key+'">'+esc(label)+'</label>'
       +'<input id="f_'+key+'" data-k="'+key+'" type="text" autocomplete="off" spellcheck="false" value="'+esc(value)+'"'+(STATE.revealed?' disabled':'')+'>'
       +'<span class="fb">'+(fb?esc(fb.text):"")+'</span></div>';
@@ -256,6 +256,14 @@
       if(STATE.revealed) out[k] = full[k];
       else if(g[k] === true) out[k] = full[k];
       else if(g[k] === false){
+        if(k === "order"){
+          var o = normOrder(STATE.answers.order), want = STATE.problem.order, i = 0;
+          while(i < o.length && i < want.length && o[i] === want[i]) i++;
+          if(o.length && i === o.length) out[k] = { ok:null, text:"so far so good: the first "+i+(i===1?" is":" are")+" right, "+(want.length-i)+" more to place" };
+          else if(o.length > want.length && i === want.length) out[k] = { ok:false, text:"too many letters: there are only "+want.length+" LANs" };
+          else out[k] = { ok:false, text:"letter "+(i+1)+" is not right yet: the biggest host count goes first, then the next biggest" };
+          return;
+        }
         var val = String(ansOf(k)||"").trim(), bad = /^\d+(\.\d+){3}$/.test(val) && val.split(".").some(function(x){ return +x > 255; });
         out[k] = { ok:false, text: bad ? "not a valid address: each number can only be 0 to 255. After 255 it rolls over to 0 and the number to its left goes up by 1." : "not quite, have another go" };
       }
