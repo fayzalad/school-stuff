@@ -370,11 +370,20 @@
       if(c.checked && at<0) t.push(i); if(!c.checked && at>=0) t.splice(at,1); save();
       var y = window.scrollY; render(); window.scrollTo(0,y); }; });
     Array.prototype.forEach.call($("main").querySelectorAll("[data-go]"), function(b){ b.onclick = function(){ A.sec = b.dataset.go; save(); render(); window.scrollTo(0,0); }; });
+    // In-page confirmation (browser pop-ups are blocked in some phone/in-app browsers, which made Finish do nothing)
+    function ask(btn, msg, yes, onYes){
+      var old = $("askbox"); if(old) old.remove();
+      var box = document.createElement("div"); box.id = "askbox"; box.className = "askbox";
+      box.innerHTML = '<p>'+msg+'</p><div class="checkwrap"><button class="btn pri" type="button" id="askYes">'+yes+'</button><button class="btn" type="button" id="askNo">Not yet</button></div>';
+      var row = btn.closest(".checkwrap, .backlink") || btn; row.parentNode.insertBefore(box, row.nextSibling);
+      $("askYes").onclick = onYes; $("askNo").onclick = function(){ box.remove(); };
+      box.scrollIntoView({block:"center", behavior:"smooth"});
+    }
     if($("finish")) $("finish").onclick = function(){
       var miss = SECS.map(function(s){ var c=answeredCount(s[0]); return c[1]-c[0] ? (c[1]-c[0])+' unanswered in '+s[1] : ''; }).filter(Boolean);
-      if(!confirm((miss.length ? 'You still have: '+miss.join(', ')+'.\n\n' : '')+'Finish the exam and start marking? You can\'t change answers after this.')) return;
-      A.phase = "mark"; A.sec = "mcq"; save(); render(); window.scrollTo(0,0); };
-    if($("abandon")) $("abandon").onclick = function(){ if(confirm("Throw away this attempt? Nothing will be saved.")){ S.att = null; save(); render(); } };
+      ask(this, (miss.length ? '<b>You still have:</b> '+esc(miss.join(', '))+'.<br>' : '')+'Finish the exam and start marking? You can\'t change your answers after this.', 'Yes, finish and mark', function(){
+        A.phase = "mark"; A.sec = "mcq"; save(); render(); window.scrollTo(0,0); }); };
+    if($("abandon")) $("abandon").onclick = function(){ ask(this, 'Throw away this attempt? Nothing will be saved.', 'Yes, throw it away', function(){ S.att = null; save(); render(); window.scrollTo(0,0); }); };
     if($("saveRes")) $("saveRes").onclick = function(){
       var r = totals(), d = new Date();
       S.hist.push({ d: d.toISOString().slice(0,10), f: FORMATS[A.fmt].label, p: Math.round(100*r.got/r.of), t: A.elapsed,

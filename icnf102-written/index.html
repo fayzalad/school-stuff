@@ -126,7 +126,7 @@
     ta.oninput = function(){ S.ans[q.id] = ta.value; if(!ta.value) delete S.ans[q.id]; save(); wc(); };
     ta.onchange = function(){ renderSide(); };
     if($("markBtn")) $("markBtn").onclick = function(){
-      if(!ta.value.trim() && !confirm("You haven't written anything yet. Show the mark scheme anyway?")) return;
+      if(!ta.value.trim() && !this.dataset.sure){ this.dataset.sure = 1; this.textContent = "You haven't written anything. Tap again to see the mark scheme"; return; }
       S.open[q.id] = true; if(!S.ticks[q.id]) S.ticks[q.id] = []; save(); renderSide(); render();
     };
     if($("hideBtn")) $("hideBtn").onclick = function(){ S.open[q.id] = false; S.ticks[q.id] = []; save(); renderSide(); render(); };

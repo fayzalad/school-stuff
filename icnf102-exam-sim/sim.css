@@ -44,3 +44,5 @@ details.model summary{cursor:pointer;font:700 .85rem var(--ui);color:var(--accen
 .subq{font:700 .95rem var(--ui);color:var(--accent);margin:18px 0 8px;padding:0;border:0}
 .v6in{width:100%;max-width:560px;box-sizing:border-box;font:1rem var(--mono);padding:10px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);min-height:44px;margin:8px 0}
 .v6in.ok{border-color:var(--ok)} .v6in.no{border-color:var(--warn)}
+.askbox{border:2px solid var(--accent);background:var(--tint);border-radius:12px;padding:12px 16px;margin:12px 0}
+.askbox p{margin:0 0 8px}
