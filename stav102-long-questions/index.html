@@ -173,6 +173,10 @@ td:first-child{text-align:left}
 .seg{display:flex;gap:6px;flex-wrap:wrap;width:100%}
 .seg button{flex:1;min-height:44px;font:500 .88rem var(--ui);border:1px solid var(--line2);background:var(--paper);color:var(--ink);border-radius:8px;cursor:pointer;padding:8px 10px;transition:border-color .15s ease,background-color .15s ease}
 .seg.long{flex-direction:column}.seg.long button{flex:none;text-align:left;padding:10px 12px}
+.seg.pics{display:grid;grid-template-columns:1fr;gap:8px}@media (min-width:560px){.seg.pics{grid-template-columns:1fr 1fr}}.part.pics .pin{grid-column:1/-1}
+@media (min-width:760px){.part.pics{grid-template-columns:60px minmax(0,1fr) 28px}.part.pics .pin{grid-row:2}.part.pics .mk{grid-row:1;grid-column:3}.part.pics .fix{grid-column:2/-1}}
+.seg.pics{max-width:620px}.seg.pics button{padding:6px}
+.hg{display:block;width:100%;height:auto}.hg line{stroke:var(--ink2);stroke-width:1}.hg rect{fill:var(--accent);fill-opacity:.55;stroke:var(--accent);stroke-width:.8}.hg text{fill:var(--ink2);font:500 8.5px var(--ui)}.hg text.ax{font-size:10px;fill:var(--ink)}
 .seg button:hover{border-color:var(--accent)}
 .seg button.on{border-color:var(--accent);background:var(--tint);color:var(--ink)}
 @media (min-width:760px){.part.wide{grid-template-columns:60px minmax(0,1fr) 330px 28px}}

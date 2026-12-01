@@ -173,6 +173,10 @@ td:first-child{text-align:left}
 .seg{display:flex;gap:6px;flex-wrap:wrap;width:100%}
 .seg button{flex:1;min-height:44px;font:500 .88rem var(--ui);border:1px solid var(--line2);background:var(--paper);color:var(--ink);border-radius:8px;cursor:pointer;padding:8px 10px;transition:border-color .15s ease,background-color .15s ease}
 .seg.long{flex-direction:column}.seg.long button{flex:none;text-align:left;padding:10px 12px}
+.seg.pics{display:grid;grid-template-columns:1fr;gap:8px}@media (min-width:560px){.seg.pics{grid-template-columns:1fr 1fr}}.part.pics .pin{grid-column:1/-1}
+@media (min-width:760px){.part.pics{grid-template-columns:60px minmax(0,1fr) 28px}.part.pics .pin{grid-row:2}.part.pics .mk{grid-row:1;grid-column:3}.part.pics .fix{grid-column:2/-1}}
+.seg.pics{max-width:620px}.seg.pics button{padding:6px}
+.hg{display:block;width:100%;height:auto}.hg line{stroke:var(--ink2);stroke-width:1}.hg rect{fill:var(--accent);fill-opacity:.55;stroke:var(--accent);stroke-width:.8}.hg text{fill:var(--ink2);font:500 8.5px var(--ui)}.hg text.ax{font-size:10px;fill:var(--ink)}
 .seg button:hover{border-color:var(--accent)}
 .seg button.on{border-color:var(--accent);background:var(--tint);color:var(--ink)}
 @media (min-width:760px){.part.wide{grid-template-columns:60px minmax(0,1fr) 330px 28px}}
@@ -1157,6 +1161,28 @@ exq({ id: "j2", n: 2, marks: 2, title: "Is it an outlier? (IQR fences)",
     };
   } });
 
+// small histogram pictures for Jan Q3 part 2: "ok" correct; "gaps" bar chart; "bare" no axis labels; "swap" axes swapped
+function hpic(f, lo, kind) {
+  var W = 220, H = 150, x0 = 40, x1 = 206, y0 = 110, y1 = 10, mx = Math.max.apply(null, f), n = f.length, o = [];
+  var say = { ok: "Histogram: touching bars, x-axis Income (R) with class boundaries, y-axis Frequency", gaps: "Bars with gaps between them", bare: "Touching bars with no axis labels", swap: "Horizontal bars: Income on the y-axis, Frequency on the x-axis" }[kind];
+  o.push('<line x1="' + x0 + '" y1="' + y0 + '" x2="' + x1 + '" y2="' + y0 + '"/><line x1="' + x0 + '" y1="' + y0 + '" x2="' + x0 + '" y2="' + y1 + '"/>');
+  if (kind === "swap") {
+    var bh = (y0 - y1) / n;
+    f.forEach(function (v, i) { o.push('<rect x="' + x0 + '" y="' + (y0 - (i + 1) * bh) + '" width="' + (v / mx * (x1 - x0 - 6)) + '" height="' + bh + '"/>'); });
+    for (var i = 0; i <= n; i += 1) o.push('<text x="' + (x0 - 3) + '" y="' + (y0 - i * bh + 2.5) + '" text-anchor="end">' + (lo[0] + 122 * i) + "</text>");
+    for (var k = 0; k <= mx; k += 2) o.push('<text x="' + (x0 + k / mx * (x1 - x0 - 6)) + '" y="' + (y0 + 10) + '" text-anchor="middle">' + k + "</text>");
+    o.push('<text x="' + ((x0 + x1) / 2) + '" y="' + (H - 6) + '" text-anchor="middle" class="ax">Frequency</text><text transform="translate(9 ' + ((y0 + y1) / 2) + ') rotate(-90)" text-anchor="middle" class="ax">Income (R)</text>');
+  } else {
+    var bw = (x1 - x0 - 4) / n, gap = kind === "gaps" ? bw * 0.28 : 0;
+    f.forEach(function (v, i) { o.push('<rect x="' + (x0 + i * bw + gap / 2) + '" y="' + (y0 - v / mx * (y0 - y1)) + '" width="' + (bw - gap) + '" height="' + (v / mx * (y0 - y1)) + '"/>'); });
+    if (kind === "gaps") f.forEach(function (v, i) { o.push('<text x="' + (x0 + (i + 0.5) * bw) + '" y="' + (y0 + 10) + '" text-anchor="middle">' + (lo[i] + 61) + "</text>"); });
+    else for (var j = 0; j <= n; j++) o.push('<text x="' + (x0 + j * bw) + '" y="' + (y0 + 10) + '" text-anchor="middle">' + (lo[0] + 122 * j) + "</text>");
+    for (var t = 0; t <= mx; t += 2) o.push('<text x="' + (x0 - 4) + '" y="' + (y0 - t / mx * (y0 - y1) + 2.5) + '" text-anchor="end">' + t + "</text>");
+    if (kind !== "bare") o.push('<text x="' + ((x0 + x1) / 2) + '" y="' + (H - 6) + '" text-anchor="middle" class="ax">Income (R)</text><text transform="translate(10 ' + ((y0 + y1) / 2) + ') rotate(-90)" text-anchor="middle" class="ax">Frequency</text>');
+  }
+  return '<svg class="hg" viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="' + say + '">' + o.join("") + "</svg>";
+}
+
 exq({ id: "j3", n: 3, marks: 7, title: "Frequency table, histogram and the mode",
   spot: "A list of raw values and an empty table with the classes given: tally, count, then relative and cumulative frequency.",
   formula: "relative frequency = f<sub>i</sub>/n · F<sub>i</sub> = running total of f · histogram: bars touch, class boundaries on the x-axis",
@@ -1173,7 +1199,7 @@ exq({ id: "j3", n: 3, marks: 7, title: "Frequency table, histogram and the mode"
         tbl(["Income (R)", "Tally", "Frequency (f)", "Relative Frequency", "Cumulative Frequency (F)"], lo.map(function (l, i) { return [cls(i), "&nbsp;", "&nbsp;", "&nbsp;", "&nbsp;"]; })) +
         P("2. Construct a histogram using the table in (1). Label all axes clearly. <b>[3]</b>") + P("3. Estimate the mode using the histogram. <b>[1]</b>"),
       parts: lo.map(function (l, i) { return num("1", "Frequency of " + cls(i), f[i], 0, 0.1); }).concat([num("1", "Relative frequency of [896 − 1018)", R(f[0] / 16, 4), 4, 0.0006), num("1", "Cumulative frequency F of [1262 − 1384)", Fc[3], 0, 0.1),
-        pickp("2", "Which histogram is drawn correctly?", ["Bars touching; x-axis Income (R) marked 896, 1018, …, 1506; y-axis Frequency", "One bar per class with gaps between the bars", "x-axis Frequency, y-axis Income (R)", "Bars centred on the midpoints 957, 1079, … with gaps"], 0),
+        pickp("2", "Which histogram is drawn correctly?", [hpic(f, lo, "gaps"), hpic(f, lo, "ok"), hpic(f, lo, "bare"), hpic(f, lo, "swap")], 1),
         num("3", "Mode, read off the histogram (R)", 977.5, 1, 17.6)]),
       steps: [S("1. Tally carefully", "Go through the list once, putting a stroke in the right class for each value, then count. n must come to 16. R1 016 goes in the first class; R1 021 and R1 025 in the second.",
         tbl(["Income (R)", "Frequency f", "Relative frequency", "Cumulative F"], f.map(function (x, i) { return [cls(i), x, G(R(x / 16, 4)), Fc[i]]; }).concat([["Total", 16, "1", ""]]))),
@@ -1435,9 +1461,9 @@ if (typeof module !== "undefined") module.exports.EXAM = EXAM;
       '<div class="know"><div><h3>Spot it</h3><p>' + t.spot + '</p></div><div class="fx"><h3>Formula</h3><p>' + t.formula + "</p></div></div>" +
       '<article class="card" aria-labelledby="tt"><div class="qbody"><p><span class="qtag">Question ' + t.n + " · [" + t.marks + "]</span></p>" + prob.q + "</div>" +
       '<ol class="parts">' + prob.parts.map(function (p, k) {
-        var inp = p.choice ? '<div class="seg' + (p.choice.some(function (c) { return c.length > 22; }) ? " long" : "") + '" role="group" aria-label="' + p.q + '">' + p.choice.map(function (c, j) { return '<button type="button" data-j="' + j + '">' + c + "</button>"; }).join("") + "</div>"
+        var inp = p.choice ? '<div class="seg' + (/^<svg/.test(p.choice[0]) ? " pics" : p.choice.some(function (c) { return c.length > 22; }) ? " long" : "") + '" role="group" aria-label="' + p.q + '">' + p.choice.map(function (c, j) { return '<button type="button" data-j="' + j + '">' + c + "</button>"; }).join("") + "</div>"
           : '<input type="text" inputmode="decimal" autocomplete="off" spellcheck="false" id="in' + k + '" aria-label="' + (p.l ? "Part " + p.l + ": " : "") + p.q.replace(/<[^>]+>/g, "") + '">';
-        return '<li class="part' + (p.choice ? " wide" : "") + '" data-k="' + k + '"><span class="pl">' + (p.l ? "Part " + p.l : "") + '</span><span class="pq">' + p.q + '</span><span class="pin">' + inp + '</span><span class="mk" aria-live="polite"></span><span class="fix"></span></li>';
+        return '<li class="part' + (p.choice ? (/^<svg/.test(p.choice[0]) ? " pics" : " wide") : "") + '" data-k="' + k + '"><span class="pl">' + (p.l ? "Part " + p.l : "") + '</span><span class="pq">' + p.q + '</span><span class="pin">' + inp + '</span><span class="mk" aria-live="polite"></span><span class="fix"></span></li>';
       }).join("") + "</ol>" +
       '<div class="actions"><button class="btn pri" id="check" type="button">Check my answers</button><button class="btn" id="teach" type="button">Teach me step by step</button>' +
       '<button class="btn" id="all" type="button">Show the full solution</button></div>' +
