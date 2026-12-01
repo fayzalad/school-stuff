@@ -155,9 +155,9 @@ td:first-child{text-align:left}
 
 .parts{list-style:none;margin:8px 0 0;padding:0;border-top:1px solid var(--line)}
 .part{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;padding:14px 24px;border-bottom:1px solid var(--line);align-items:center}
-@media (min-width:760px){.part{grid-template-columns:44px minmax(0,1fr) 210px 28px}}
+@media (min-width:760px){.part{grid-template-columns:60px minmax(0,1fr) 210px 28px}}
 @media (max-width:600px){.part{padding:14px 16px}}
-.part .pl{font:500 .82rem var(--mono);color:var(--ink2)}
+.part .pl{font:500 .82rem var(--mono);color:var(--ink2);white-space:nowrap}
 .part .pq{font-size:.96rem}
 .part .pin{grid-column:1 / -1;display:flex;gap:8px;align-items:center}
 @media (min-width:760px){.part .pin{grid-column:auto}}
@@ -172,9 +172,10 @@ td:first-child{text-align:left}
 @media (min-width:760px){.part .fix{grid-column:2 / -1}}
 .seg{display:flex;gap:6px;flex-wrap:wrap;width:100%}
 .seg button{flex:1;min-height:44px;font:500 .88rem var(--ui);border:1px solid var(--line2);background:var(--paper);color:var(--ink);border-radius:8px;cursor:pointer;padding:8px 10px;transition:border-color .15s ease,background-color .15s ease}
+.seg.long{flex-direction:column}.seg.long button{flex:none;text-align:left;padding:10px 12px}
 .seg button:hover{border-color:var(--accent)}
 .seg button.on{border-color:var(--accent);background:var(--tint);color:var(--ink)}
-@media (min-width:760px){.part.wide{grid-template-columns:44px minmax(0,1fr) 330px 28px}}
+@media (min-width:760px){.part.wide{grid-template-columns:60px minmax(0,1fr) 330px 28px}}
 
 .actions{display:flex;flex-wrap:wrap;gap:8px;padding:16px 24px 20px;align-items:center}
 @media (max-width:600px){.actions{padding:14px 16px 18px}.actions .btn{flex:1 1 100%}}
@@ -984,7 +985,7 @@ exq({ id: "q2", n: 2, marks: 6, similar: "pois", title: "Poisson: rescale λ, th
         P("1. Give the distribution and parameter of the number of claims received between 8:00 and 16:00 on that day. <b>[1]</b>") +
         P("2. What is the probability that the company receives exactly 17 claims between 8:00 and 16:00 on that day? <b>[3]</b>") +
         P("3. Determine the expected number and the standard deviation of the number of claims received between 8:00 and 16:00 on that day. <b>[2]</b>"),
-      parts: [pickp("1", "Distribution and parameter", ["X ~ Poisson(λ = 6)", "X ~ Poisson(λ = 24)", "X ~ Poisson(λ = 3)", "X ~ Bin(n = 8, p = 0.75)"], 1),
+      parts: [num("1", "X ~ Poisson(λ). Type λ for 8:00–16:00", 24, 0, 0.01),
         num("2", "P(X = 17)", R(p17, 3), 3, 0.0015), num("3", "Expected number E(X)", 24, 0, 0.01), num("3", "Standard deviation σ", R(Math.sqrt(l), 3), 3, 0.0015)],
       steps: [S("1. Find the rate per hour", "14:00 to 16:00 is <b>2 hours</b>, not 1. So 6 claims in 2 hours.", C("6 claims ÷ 2 hours = 3 claims per hour")),
         S("1. Scale up to the new period", "8:00 to 16:00 is 8 hours. λ always matches the period the question asks about.", C("λ = 3 × 8 = 24", A("X ~ Poisson(λ = 24)"))),
@@ -1170,7 +1171,8 @@ exq({ id: "j3", n: 3, marks: 7, title: "Frequency table, histogram and the mode"
         P("R924 · R896 · R1 115 · R1 503 · R1 021 · R923 · R1 016 · R1 321 · R1 455 · R997 · R1 311 · R1 025 · R1 167 · R1 383 · R975 · R1 259") +
         P("1. Complete the following frequency distribution table (tally, frequency f, relative frequency, cumulative frequency F) for the classes [896 – 1018), [1018 – 1140), [1140 – 1262), [1262 – 1384), [1384 – 1506). <b>[3]</b>") +
         P("2. Construct a histogram using the table in (1). Label all axes clearly. <b>[3]</b>") + P("3. Estimate the mode using the histogram. <b>[1]</b>"),
-      parts: lo.map(function (l, i) { return num("1", "Frequency of " + cls(i), f[i], 0, 0.1); }).concat([num("1", "Relative frequency of [896 − 1018)", R(f[0] / 16, 4), 4, 0.0006),
+      parts: lo.map(function (l, i) { return num("1", "Frequency of " + cls(i), f[i], 0, 0.1); }).concat([num("1", "Relative frequency of [896 − 1018)", R(f[0] / 16, 4), 4, 0.0006), num("1", "Cumulative frequency F of [1262 − 1384)", Fc[3], 0, 0.1),
+        pickp("2", "Which histogram is drawn correctly?", ["Bars touching; x-axis Income (R) marked 896, 1018, …, 1506; y-axis Frequency", "One bar per class with gaps between the bars", "x-axis Frequency, y-axis Income (R)", "Bars centred on the midpoints 957, 1079, … with gaps"], 0),
         num("3", "Mode, read off the histogram (R)", 977.5, 1, 17.6)]),
       steps: [S("1. Tally carefully", "Go through the list once, putting a stroke in the right class for each value, then count. n must come to 16. R1 016 goes in the first class; R1 021 and R1 025 in the second.",
         tbl(["Income (R)", "Frequency f", "Relative frequency", "Cumulative F"], f.map(function (x, i) { return [cls(i), x, G(R(x / 16, 4)), Fc[i]]; }).concat([["Total", 16, "1", ""]]))),
@@ -1432,9 +1434,9 @@ if (typeof module !== "undefined") module.exports.EXAM = EXAM;
       '<div class="know"><div><h3>Spot it</h3><p>' + t.spot + '</p></div><div class="fx"><h3>Formula</h3><p>' + t.formula + "</p></div></div>" +
       '<article class="card" aria-labelledby="tt"><div class="qbody"><p><span class="qtag">Question ' + t.n + " · [" + t.marks + "]</span></p>" + prob.q + "</div>" +
       '<ol class="parts">' + prob.parts.map(function (p, k) {
-        var inp = p.choice ? '<div class="seg" role="group" aria-label="' + p.q + '">' + p.choice.map(function (c, j) { return '<button type="button" data-j="' + j + '">' + c + "</button>"; }).join("") + "</div>"
-          : '<input type="text" inputmode="decimal" autocomplete="off" spellcheck="false" id="in' + k + '" aria-label="' + (p.l ? "(" + p.l + ") " : "") + p.q.replace(/<[^>]+>/g, "") + '">';
-        return '<li class="part' + (p.choice ? " wide" : "") + '" data-k="' + k + '"><span class="pl">' + (p.l ? "(" + p.l + ")" : "") + '</span><span class="pq">' + p.q + '</span><span class="pin">' + inp + '</span><span class="mk" aria-live="polite"></span><span class="fix"></span></li>';
+        var inp = p.choice ? '<div class="seg' + (p.choice.some(function (c) { return c.length > 22; }) ? " long" : "") + '" role="group" aria-label="' + p.q + '">' + p.choice.map(function (c, j) { return '<button type="button" data-j="' + j + '">' + c + "</button>"; }).join("") + "</div>"
+          : '<input type="text" inputmode="decimal" autocomplete="off" spellcheck="false" id="in' + k + '" aria-label="' + (p.l ? "Part " + p.l + ": " : "") + p.q.replace(/<[^>]+>/g, "") + '">';
+        return '<li class="part' + (p.choice ? " wide" : "") + '" data-k="' + k + '"><span class="pl">' + (p.l ? "Part " + p.l : "") + '</span><span class="pq">' + p.q + '</span><span class="pin">' + inp + '</span><span class="mk" aria-live="polite"></span><span class="fix"></span></li>';
       }).join("") + "</ol>" +
       '<div class="actions"><button class="btn pri" id="check" type="button">Check my answers</button><button class="btn" id="teach" type="button">Teach me step by step</button>' +
       '<button class="btn" id="all" type="button">Show the full solution</button></div>' +
