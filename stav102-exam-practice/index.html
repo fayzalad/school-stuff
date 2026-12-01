@@ -1169,7 +1169,8 @@ exq({ id: "j3", n: 3, marks: 7, title: "Frequency table, histogram and the mode"
     return {
       q: P("A local car servicing centre is interested in investigating the distribution of the income they receive for services rendered. To do this a random sample of payments made to them was collected. The payments are given below:") +
         P("R924 · R896 · R1 115 · R1 503 · R1 021 · R923 · R1 016 · R1 321 · R1 455 · R997 · R1 311 · R1 025 · R1 167 · R1 383 · R975 · R1 259") +
-        P("1. Complete the following frequency distribution table (tally, frequency f, relative frequency, cumulative frequency F) for the classes [896 – 1018), [1018 – 1140), [1140 – 1262), [1262 – 1384), [1384 – 1506). <b>[3]</b>") +
+        P("1. Complete the following frequency distribution table: <b>[3]</b>") +
+        tbl(["Income (R)", "Tally", "Frequency (f)", "Relative Frequency", "Cumulative Frequency (F)"], lo.map(function (l, i) { return [cls(i), "&nbsp;", "&nbsp;", "&nbsp;", "&nbsp;"]; })) +
         P("2. Construct a histogram using the table in (1). Label all axes clearly. <b>[3]</b>") + P("3. Estimate the mode using the histogram. <b>[1]</b>"),
       parts: lo.map(function (l, i) { return num("1", "Frequency of " + cls(i), f[i], 0, 0.1); }).concat([num("1", "Relative frequency of [896 − 1018)", R(f[0] / 16, 4), 4, 0.0006), num("1", "Cumulative frequency F of [1262 − 1384)", Fc[3], 0, 0.1),
         pickp("2", "Which histogram is drawn correctly?", ["Bars touching; x-axis Income (R) marked 896, 1018, …, 1506; y-axis Frequency", "One bar per class with gaps between the bars", "x-axis Frequency, y-axis Income (R)", "Bars centred on the midpoints 957, 1079, … with gaps"], 0),
