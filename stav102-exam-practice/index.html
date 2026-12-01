@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Exam Practice: October 2026 paper · STAV102</title>
-<meta name="description" content="The STAV102 October 2026 exam long questions with their real numbers: hints, step-by-step working, memo answers and marks.">
+<title>Exam Practice: real papers · STAV102</title>
+<meta name="description" content="The real STAV102 final exam long questions (Nov 2025, Jan 2026, Oct 2026) with their real numbers: hints, step-by-step working, memo answers and marks.">
 <script>
 (function(){try{var t=localStorage.getItem("school_stuff_theme");if(t==="light"||t==="dark"||t==="paper")document.documentElement.setAttribute("data-theme",t);}catch(e){}})();
 </script>
@@ -72,6 +72,13 @@ kbd{font:500 .8em var(--mono);border:1px solid var(--line2);border-bottom-width:
 .qlist a:hover{border-color:var(--accent);background:var(--tint)}
 .qlist span{font:500 .7rem var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
 .mlist{margin:0;padding-left:18px}.mlist li{margin:3px 0}.mlist b{font-weight:600}
+.pph{font:500 1.05rem/1.3 var(--serif);margin:18px 0 8px;display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline}.pph:first-child{margin-top:4px}
+.pph span{font:500 .7rem var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--ink2)}
+.hist{display:flex;align-items:flex-end;height:160px;max-width:420px;border-left:2px solid var(--ink2);border-bottom:2px solid var(--ink2);margin:8px 0 22px 4px}
+.hb{flex:1;background:var(--tint);border:1px solid var(--accent);position:relative;min-height:2px}
+.hb span{position:absolute;top:-1.4em;left:0;right:0;text-align:center;font-size:.8rem}
+.hb i{position:absolute;bottom:-1.5em;left:-1em;font:400 .68rem var(--mono);font-style:normal;color:var(--ink2)}
+.histx{margin:0;font-size:.82rem;color:var(--ink2)}
 .paper .go{margin:14px 0 0}.paper .go a{font-weight:600;color:var(--accent)}
 
 /* ---- layout ---- */
@@ -209,12 +216,12 @@ footer.site a{color:var(--ink2)}
 <div class="head">
   <div>
     <div class="eyebrow">STAV102 · Business Statistics · Rewrite prep</div>
-    <h1>Exam Practice: the October 2026 paper</h1>
-    <p class="lede">The real paper, Part 1: all 8 long questions word for word, in the paper's order, with the real numbers. Answers and mark breakdowns come from the official memo. Try a question first. If you're stuck, press <b>Teach me step by step</b>: each step gives a hint, and the working stays hidden until you ask for it.</p>
+    <h1>Exam Practice: the real papers</h1>
+    <p class="lede">Part 1 of the last three STAV102 finals: every long question word for word, in each paper's order, with the real numbers. Answers and mark breakdowns come from the official memos. Try a question first. If you're stuck, press <b>Teach me step by step</b>: each step gives a hint, and the working stays hidden until you ask for it.</p>
   </div>
   <ul class="facts">
-    <li><b>8</b>long questions</li>
-    <li><b>40</b>marks (Part 1)</li>
+    <li><b>3</b>real finals</li>
+    <li><b>25</b>long questions</li>
     <li><b>Memo</b>answers and marks</li>
   </ul>
 </div>
@@ -222,9 +229,9 @@ footer.site a{color:var(--ink2)}
 <section class="paper" aria-labelledby="how">
   <div class="in">
     <h2 id="how">Best way to use it</h2>
-    <p>Write the whole of Part 1 on paper first, with the formula sheet and a calculator, as if it were the exam. Then come here and mark it one question at a time. Write every formula and substitution down: the memo gives method marks even when the final answer is wrong.
-      Part 2 (the 50 MCQs) is in the <a href="../stav102-exam-quiz/">Exam Quiz</a>, which already includes the October 2026 questions.</p>
-    <ol class="qlist" id="qlist"></ol>
+    <p>Pick one paper and write its whole Part 1 on paper first, with the formula sheet and a calculator, as if it were the exam. Then come here and mark it one question at a time. Write every formula and substitution down: the memo gives method marks even when the final answer is wrong.
+      The January 2026 paper was the last <b>supplementary</b> (rewrite) exam, and its Part 1 was 55 marks, so expect more long questions than October's 40. Questions marked “repeat” are the same as one in another paper. Part 2 (the MCQs) is in the <a href="../stav102-exam-quiz/">Exam Quiz</a>.</p>
+    <div id="qlist"></div>
   </div>
 </section>
 
@@ -244,7 +251,7 @@ footer.site a{color:var(--ink2)}
     </section>
   </main>
 </div>
-<footer class="site"><div class="in"><span>School Stuff · STAV102 Business Statistics</span><span>Questions typed from the October 2026 STAV102 exam; answers from its memorandum. Your progress stays on this device.</span></div></footer>
+<footer class="site"><div class="in"><span>School Stuff · STAV102 Business Statistics</span><span>Questions typed from the STAV102 November 2025, January 2026 and October 2026 finals; answers from their memoranda. Your progress stays on this device.</span></div></footer>
 
 <script>
 /* STAV102 Long-Question Workshop: question generators.
@@ -888,8 +895,22 @@ if (typeof module !== "undefined") module.exports = { TOPICS: TOPICS, setTables:
    Loaded after workshop.js (uses its helpers and TOPICS). Each question: gen() gives the exam version;
    `similar` names the workshop topic whose gen(false) gives a fresh question of the same type.
    Answers checked against the official memo by test_workshop.js (expectExam). Final answers to 3 dp, as the memo. */
-var EXAM = [];
-function exq(o) { EXAM.push(o); }
+var EXAM = [], PAPER = "oct26";
+var PAPERS = { oct26: "October 2026 final", jan26: "January 2026 final (supplementary)", nov25: "November 2025 final" };
+function exq(o) { o.paper = PAPER; EXAM.push(o); }
+function byId(id) { return EXAM.filter(function (e) { return e.id === id; })[0]; }
+/* the same question set again in a later paper: reuse its card, drop the old paper's mark breakdown */
+function again(id, o) {
+  var src = byId(id);
+  o.title = o.title || src.title; o.spot = src.spot; o.formula = src.formula; o.similar = src.similar; o.same = o.same || id;
+  o.gen = function () {
+    var p = src.gen(), last = p.q.lastIndexOf("<b>[");
+    if (last >= 0) p.q = p.q.slice(0, last) + p.q.slice(last).replace(/<b>\[\d+\]<\/b>/, "<b>[" + o.marks + "]</b>");
+    p.steps = p.steps.filter(function (st) { return st.t.indexOf("How the memo gives") !== 0; });
+    return p;
+  };
+  exq(o);
+}
 function marks(list) { return '<ul class="mlist">' + list.map(function (m) { return "<li><b>" + m[0] + "</b> " + m[1] + "</li>"; }).join("") + "</ul>"; }
 
 /* ---------- Q1 grouped data ---------- */
@@ -1070,6 +1091,273 @@ exq({ id: "q8", n: 8, marks: 5, similar: "reg", title: "Correlation coefficient 
     };
   } });
 
+
+;/* STAV102 Exam Practice: the January 2026 (supplementary) and November 2025 finals, Part 1, real numbers.
+   Loaded after exam.js. Answers from the official memos; the two memo slips (Jan Q6 1b, Jan Q9 S_XY) are explained on the page. */
+
+/* ======================= January 2026 final (supplementary), Part 1 [55] ======================= */
+PAPER = "jan26";
+exq({ id: "j1", n: 1, marks: 3, title: "Sturges: number of classes, width, the class intervals",
+  spot: "Only n, the smallest and the largest value are given, and you're asked how many classes and how wide.",
+  formula: "k = 1 + 3.3 log(n) (round up) · c = (x<sub>max</sub> − x<sub>min</sub>)/k",
+  gen: function () {
+    var k = 1 + 3.3 * Math.log10(20);
+    return {
+      q: P("Many recording artists are required to reduce the length of their songs for broadcast time on local and national radio stations. A random sample of 20 “Top 100” songs for a year were selected and the length of each song was recorded. It was found that the shortest “Top 100” song in the sample was 153 seconds and the longest was 213 seconds.") +
+        P("1. Use Sturges' formula to determine the number of class intervals used in constructing a frequency distribution table for the data. <b>[1]</b>") +
+        P("2. Using the result in (1), determine the width of the class intervals. <b>[1]</b>") +
+        P("3. Using the results you obtained in (1) and (2), list the set of class intervals which will be used to tabulate the data. <b>[1]</b>"),
+      parts: [num("1", "Number of classes k", 6, 0, 0.1), num("2", "Class width c", 10, 0, 0.1),
+        pickp("3", "The class intervals", ["[153, 163) [163, 173) [173, 183) [183, 193) [193, 203) [203, 213)", "[153, 163) [163, 173) [173, 183) [183, 193) [193, 203)", "[150, 160) [160, 170) [170, 180) [180, 190) [190, 200) [200, 210)"], 0)],
+      steps: [S("1. Sturges' formula", "n = 20 songs. log is log base 10 (the <kbd>log</kbd> key). Always round UP: 5.293 becomes 6, not 5.", C("k = 1 + 3.3 log(20) = 1 + 3.3(" + F(Math.log10(20), 4) + ") = " + F(k, 3) + " ⇒ " + A("6 classes"))),
+        S("2. Class width", "Range ÷ number of classes. Round up if it isn't a whole number.", C("c = (213 − 153)/6 = 60/6 = " + A("10"))),
+        S("3. List the classes", "Start at the smallest value and add the width each time. Square bracket = included, round bracket = not included. Six classes.", C(A("[153, 163) [163, 173) [173, 183) [183, 193) [193, 203) [203, 213)"))),
+        S("Watch out", "The last class [203, 213) doesn't strictly include 213 itself, but the memo lists exactly these 6 classes, so write them as the memo does.", "")]
+    };
+  } });
+
+exq({ id: "j2", n: 2, marks: 2, title: "Is it an outlier? (IQR fences)",
+  spot: "Q₁, the median and Q₃ are given, and one value is asked about: “is this an outlier?”",
+  formula: "IQR = Q₃ − Q₁ · LL = Q₁ − 1.5 IQR · UL = Q₃ + 1.5 IQR · outside the fences ⇒ outlier",
+  gen: function () {
+    return {
+      q: P("A prospective sponsor of the Nelson Mandela Bay rugby team is interested in the number of points the team has scored in the matches they have played. The number of points in the past 20 matches were recorded. The first quartile, median and third quartile were found to be 20, 25 and 31, respectively. The number of points recorded in the 18th match was 49. Is this number of points an outlier? Use statistical reasoning to motivate your answer. <b>[2]</b>"),
+      parts: [num("", "IQR", 11, 1, 0.01), num("", "Upper limit UL", 47.5, 1, 0.01), pickp("", "Is 49 an outlier?", ["Yes, 49 &gt; 47.5", "No, 49 is within the limits"], 0)],
+      steps: [S("IQR", "The median isn't needed here: it's there to distract you.", C("IQR = Q₃ − Q₁ = 31 − 20 = 11")),
+        S("Upper fence", "49 is a big value, so check the upper limit.", C("UL = Q₃ + 1.5 IQR = 31 + 1.5(11) = 47.5")),
+        S("Decide, with the reason", "The reason is the mark: compare the value with the limit.", C("49 &gt; 47.5 ⇒ " + A("49 is an outlier")))]
+    };
+  } });
+
+exq({ id: "j3", n: 3, marks: 7, title: "Frequency table, histogram and the mode",
+  spot: "A list of raw values and an empty table with the classes given: tally, count, then relative and cumulative frequency.",
+  formula: "relative frequency = f<sub>i</sub>/n · F<sub>i</sub> = running total of f · histogram: bars touch, class boundaries on the x-axis",
+  gen: function () {
+    var v = [924, 896, 1115, 1503, 1021, 923, 1016, 1321, 1455, 997, 1311, 1025, 1167, 1383, 975, 1259], lo = [896, 1018, 1140, 1262, 1384];
+    var f = lo.map(function (l) { return v.filter(function (x) { return x >= l && x < l + 122; }).length; }), Fc = [], run = 0;
+    f.forEach(function (x) { run += x; Fc.push(run); });
+    var cls = function (i) { return "[" + lo[i] + " − " + (lo[i] + 122) + ")"; }, mx = Math.max.apply(null, f);
+    var bars = '<div class="hist" role="img" aria-label="Histogram: frequencies ' + f.join(", ") + '">' + f.map(function (x, i) { return '<div class="hb" style="height:' + (x / mx * 100) + '%"><span>' + x + "</span><i>" + lo[i] + "</i></div>"; }).join("") + '</div><p class="histx">Income (R) →  ·  bar height = frequency</p>';
+    return {
+      q: P("A local car servicing centre is interested in investigating the distribution of the income they receive for services rendered. To do this a random sample of payments made to them was collected. The payments are given below:") +
+        P("R924 · R896 · R1 115 · R1 503 · R1 021 · R923 · R1 016 · R1 321 · R1 455 · R997 · R1 311 · R1 025 · R1 167 · R1 383 · R975 · R1 259") +
+        P("1. Complete the following frequency distribution table (tally, frequency f, relative frequency, cumulative frequency F) for the classes [896 – 1018), [1018 – 1140), [1140 – 1262), [1262 – 1384), [1384 – 1506). <b>[3]</b>") +
+        P("2. Construct a histogram using the table in (1). Label all axes clearly. <b>[3]</b>") + P("3. Estimate the mode using the histogram. <b>[1]</b>"),
+      parts: lo.map(function (l, i) { return num("1", "Frequency of " + cls(i), f[i], 0, 0.1); }).concat([num("1", "Relative frequency of [896 − 1018)", R(f[0] / 16, 4), 4, 0.0006),
+        num("3", "Mode, read off the histogram (R)", 977.5, 1, 17.6)]),
+      steps: [S("1. Tally carefully", "Go through the list once, putting a stroke in the right class for each value, then count. n must come to 16. R1 016 goes in the first class; R1 021 and R1 025 in the second.",
+        tbl(["Income (R)", "Frequency f", "Relative frequency", "Cumulative F"], f.map(function (x, i) { return [cls(i), x, G(R(x / 16, 4)), Fc[i]]; }).concat([["Total", 16, "1", ""]]))),
+        S("2. The histogram (3 marks)", "x-axis: Income (R) with the class boundaries 896, 1018, …, 1506. y-axis: Frequency. Bars touch each other (no gaps) and each bar's height is its frequency. Give it a title.", bars),
+        S("3. Mode from the histogram", "Find the tallest bar. Draw a line from its top-LEFT corner to the top-left corner of the bar on its right, and a line from its top-RIGHT corner to the top-right corner of the bar on its left (there is no bar on the left here, so that line goes down to the x-axis at 896). The two lines cross: read the x-value straight below the crossing.",
+          C("Tallest bar: [896 − 1018) ⇒ mode ≈ " + A("R975"), "Check with the formula: Mo = 896 + 122(6 − 0)/((6 − 0) + (6 − 3)) = 977.3", "The memo accepts any value from about R960 to R995.")),
+        S("How the memo gives the 7 marks", "", marks([["3 marks:", "the completed table"], ["3 marks:", "the histogram: correct bars, labelled axes, bars touching"], ["1 mark:", "the mode, about 975"]]))]
+    };
+  } });
+
+exq({ id: "j4", n: 4, marks: 11, similar: "grouped", same: "q1", title: "Grouped data: median, 30th percentile, standard deviation",
+  spot: "A frequency table with classes. Asked: median, a percentile with “interpret”, standard deviation. The same table as October 2026 Q1.",
+  formula: "Me = l<sub>i</sub> + c(n/2 − F<sub>i−1</sub>)/f<sub>i</sub> · P<sub>p</sub> = l<sub>i</sub> + c(np/100 − F<sub>i−1</sub>)/f<sub>i</sub> · s² = [Σf<sub>i</sub>m<sub>i</sub>² − (Σf<sub>i</sub>m<sub>i</sub>)²/n]/(n − 1)",
+  gen: function () {
+    var st = byId("q1").gen().steps, me = 16.5 + 5.5 * (17.5 - 11) / 10;
+    var re = function (s, n) { return S(s.t.replace(/^\d\./, n + "."), s.h, s.w); };
+    return {
+      q: P("A light bulb manufacturer would like to investigate the lifetime (in days) of the light bulbs which it manufactures. To investigate, a sample of 35 light bulbs was observed. The frequency distribution of the time the light bulbs lasted (in days) is given as follows:") +
+        tbl(["Number of days", "Frequency (f)"], [["[0.0 − 5.5)", 1], ["[5.5 − 11.0)", 2], ["[11.0 − 16.5)", 8], ["[16.5 − 22.0)", 10], ["[22.0 − 27.5)", 14]]) +
+        P("1. Determine the median time that the light bulbs lasted (in days). <b>[3]</b>") + P("2. Determine and interpret the 30th percentile of the time that the light bulbs lasted (in days). <b>[4]</b>") +
+        P("3. Calculate the standard deviation of the time that the light bulbs lasted (in days). <b>[4]</b>"),
+      parts: [num("1", "Median (days)", R(me, 3), 3, 0.003), num("2", "30th percentile (days)", 16.156, 3, 0.003),
+        pickp("2", "Interpretation", ["30% of the light bulbs lasted 16.156 days or less", "The average bulb lasted 16.156 days", "30% of the bulbs lasted more than 16.156 days"], 0), num("3", "Standard deviation (days)", 5.888, 3, 0.003)],
+      steps: [st[0],
+        S("1. Median: which class?", "Median position = n/2 (no +1 for grouped data). Find the first class whose cumulative F reaches 17.5.", C("n/2 = 35/2 = 17.5", "F = 1, 3, 11, 21, 35: 11 &lt; 17.5 " + LE + " 21 ⇒ class [16.5 − 22.0)", "l<sub>i</sub> = 16.5, c = 5.5, f<sub>i</sub> = 10, F<sub>i−1</sub> = 11")),
+        S("1. Median formula", "", C("Me = 16.5 + 5.5(17.5 − 11)/10 = 16.5 + 3.575 = " + A(F(me, 3) + " days"))),
+        st[3], st[4],
+        S("2. Interpret (1 mark)", "", P("30% of the light bulbs lasted <b>16.156 days or less</b> (70% lasted longer).")),
+        re(st[1], 3), re(st[2], 3)]
+    };
+  } });
+
+exq({ id: "j5", n: 5, marks: 4, title: "Probability from a two-way table: P(A) and P(A or B)",
+  spot: "Two ways of splitting the same items (CD / DVD and on sale / not on sale) ⇒ draw a 2 × 2 table with totals first.",
+  formula: "P(A) = n(A)/n(S) · P(A ∪ B) = P(A) + P(B) − P(A ∩ B)",
+  gen: function () {
+    var N = 2358, p1 = 776 / N, p2 = (776 + 1380 - 287) / N;
+    return {
+      q: P("A small local retail outlet sells only CDs and DVDs. The outlet's stock consists (in total) of 1 380 CDs and 978 DVDs. Of the stock, 776 items are on sale, of which 489 are DVDs.") +
+        P("1. If an item of stock is randomly selected, what is the probability that it will be on sale? <b>[1]</b>") + P("2. What is the probability that a randomly selected item is on sale or is a CD? <b>[3]</b>"),
+      parts: [num("1", "P(on sale)", R(p1, 3), 3, 0.0015), num("2", "P(on sale or CD)", R(p2, 3), 3, 0.0015)],
+      steps: [S("Build the 2 × 2 table", "Fill in what's given, then subtract to get the rest. CDs on sale = 776 − 489 = 287. Total stock = 1 380 + 978 = 2 358.",
+        tbl(["", "On sale", "Not on sale", "Total"], [["CD", 287, 1093, 1380], ["DVD", 489, 489, 978], ["Total", 776, 1582, 2358]])),
+        S("1. P(on sale)", "", C("P(sale) = 776/2358 = " + A(F(p1, 3)))),
+        S("2. “Or” ⇒ the addition rule", "Add both, then subtract the overlap (CDs on sale), because they were counted twice.",
+          C("P(CD ∪ sale) = 1380/2358 + 776/2358 − 287/2358 = 1869/2358 = " + A(F(p2, 3)))),
+        S("Quick check", "“On sale or a CD” is everything except the DVDs that are not on sale: 1 − 489/2358 = 0.793. Same answer.", "")]
+    };
+  } });
+
+exq({ id: "j6", n: 6, marks: 7, similar: "binom", title: "Binomial, then a sample proportion",
+  spot: "Part 1: a small group (5 students), each one yes/no with the same 69% ⇒ binomial. Part 2: a big sample (200) and a percentage ⇒ " + PH + " and the normal curve.",
+  formula: "P(X = x) = <sub>n</sub>C<sub>x</sub> p<sup>x</sup>(1 − p)<sup>n−x</sup> · σ<sub>" + PH + "</sub> = " + SQ + "(p(1 − p)/n) · Z = (" + PH + " − p)/σ<sub>" + PH + "</sub>",
+  gen: function () {
+    var a = bpmf(5, 0.69, 4), p0 = Math.pow(0.31, 5), se = Math.sqrt(0.69 * 0.31 / 200), z = R(0.01 / se, 2), pc = R(1 - phi(z), 4);
+    return {
+      q: P("It is known that 69% of the students at a university own a personal computer.") +
+        P("1. A group of 5 students is randomly selected from the university.<br>a) What is the probability that exactly four of the selected students own a personal computer? <b>[2]</b><br>b) What is the probability that at least one of the selected students owns a personal computer? <b>[2]</b>") +
+        P("2. A random sample of 200 students is collected from the university. What is the probability that the proportion of students who own a personal computer in this sample is greater than 70%? <b>[3]</b>"),
+      parts: [num("1a", "P(X = 4)", R(a, 3), 3, 0.0015), num("1b", "P(X " + GE + " 1)", R(1 - p0, 3), 3, 0.0015), num("2", "P(" + PH + " &gt; 0.70)", R(pc, 3), 3, 0.0015)],
+      steps: [S("1. Name the distribution", "5 students, each owns one or doesn't, p = 0.69 for each.", C("X ~ Bin(n = 5, p = 0.69)")),
+        S("1a. Exactly four", "", C("P(X = 4) = <sub>5</sub>C<sub>4</sub>(0.69)<sup>4</sup>(0.31)<sup>1</sup> = 5 × " + F(Math.pow(0.69, 4), 5) + " × 0.31 = " + A(F(a, 3)))),
+        S("1b. “At least one” ⇒ 1 − P(none)", "Use the complement. Note: the official memo writes 0.00286 here. That number is P(X = 0): the memo forgot the “1 −”. The right answer is 0.997.",
+          C("P(X = 0) = (0.31)<sup>5</sup> = " + F(p0, 5), "P(X " + GE + " 1) = 1 − " + F(p0, 5) + " = " + A(F(1 - p0, 3)))),
+        S("2. Standard error, then z", "Now it's a proportion from a big sample. Use the population p = 0.69 in the standard error.",
+          C("σ<sub>" + PH + "</sub> = " + SQ + "(0.69 × 0.31/200) = " + F(se, 4), "z = (0.70 − 0.69)/" + F(se, 4) + " = " + F(0.01 / se, 3) + " ≈ " + F(z, 2))),
+        S("2. “Greater than” ⇒ 1 − table", "", C("P(Z &gt; 0.31) = 1 − 0.6217 = 0.3783 = " + A(F(pc, 3))))]
+    };
+  } });
+
+exq({ id: "j7", n: 7, marks: 8, similar: "ciz", title: "Two confidence intervals: a mean (n = 49) and a proportion",
+  spot: "“Construct a 95% / 90% confidence interval for the mean / the proportion”.",
+  formula: "mean: " + XB + " ± z<sub>1−α/2</sub> s/" + SQ + "n (n " + GE + " 30) · proportion: " + PH + " ± z<sub>1−α/2</sub>" + SQ + "(" + PH + "(1 − " + PH + ")/n)",
+  gen: function () {
+    var m1 = 1.96 * 2.5 / 7, ph = 126 / 450, se2 = Math.sqrt(ph * (1 - ph) / 450), m2 = 1.645 * se2;
+    return {
+      q: P("1. The number of hours 13-year-old children spend playing computer/console games per week is normally distributed. A random sample of 49 thirteen-year-olds is collected and it is found that the average number of hours spent playing computer/console games per week is 13.5 with a standard deviation of 2.5. Construct a 95% confidence interval for the mean number of hours 13-year-old children spend playing computer/console games per week. <b>[4]</b>") +
+        P("2. To measure the interest generated by the 2015 Cricket World Cup in New Zealand and Australia, 450 South Africans were surveyed. The survey showed that 126 of those surveyed had watched the final. Construct a 90% confidence interval for the true population proportion of South Africans who watched the 2015 Cricket World Cup Final. <b>[4]</b>"),
+      parts: [num("1", "Lower limit (hours)", R(13.5 - m1, 3), 3, 0.002), num("1", "Upper limit (hours)", R(13.5 + m1, 3), 3, 0.002),
+        num("2", "Lower limit", R(ph - m2, 3), 3, 0.0015), num("2", "Upper limit", R(ph + m2, 3), 3, 0.0015)],
+      steps: [S("1. Which interval?", "Only the sample s is given, but n = 49 " + GE + " 30 ⇒ use z, not t (this is how the memo does it).", C("95% ⇒ z<sub>1−α/2</sub> = 1.96 (formula sheet, critical values box, z<sub>1−α/2</sub> column)")),
+        S("1. Margin of error", "", C("1.96 × 2.5/" + SQ + "49 = 1.96 × 2.5/7 = " + F(m1, 3))),
+        S("1. The interval", "Estimate ± margin, lower limit first.", C("[13.5 − 0.7 ; 13.5 + 0.7] = " + A("[12.8 ; 14.2]") + " hours")),
+        S("2. Sample proportion and z", "", C(PH + " = 126/450 = 0.28", "90% ⇒ z<sub>1−α/2</sub> = 1.645")),
+        S("2. Margin of error", "Use " + PH + " in the square root (a confidence interval has no claimed p).", C("1.645 × " + SQ + "(0.28 × 0.72/450) = 1.645 × " + F(se2, 4) + " = " + F(m2, 4))),
+        S("2. The interval and what it means", "", C("[0.28 − " + F(m2, 4) + " ; 0.28 + " + F(m2, 4) + "] = " + A("[" + F(ph - m2, 3) + " ; " + F(ph + m2, 3) + "]")) +
+          P("We are 90% confident that between 24.5% and 31.5% of South Africans watched the final."))]
+    };
+  } });
+
+again("q5", { id: "j8", n: 8, marks: 5 });
+
+exq({ id: "j9", n: 9, marks: 8, similar: "regsum", title: "Regression line from summary sums, prediction, r²",
+  spot: "Only the sums are given (Σx, Σy, Σx², Σy², Σxy). Same formulas as with data, less arithmetic.",
+  formula: "S<sub>XY</sub> = Σxy − ΣxΣy/n · S<sub>XX</sub> = Σx² − (Σx)²/n · b = S<sub>XY</sub>/S<sub>XX</sub> · a = ȳ − b" + XB + " · r = S<sub>XY</sub>/" + SQ + "(S<sub>XX</sub>S<sub>YY</sub>)",
+  gen: function () {
+    var n = 6, Sxy = 4579 - 82 * 382 / n, Sxx = 1166 - 82 * 82 / n, Syy = 133780 - 382 * 382 / n, b = Sxy / Sxx, a = 382 / n - b * 82 / n, y15 = a + b * 15, r = Sxy / Math.sqrt(Sxx * Syy);
+    return {
+      q: P("A study was conducted to analyse the relationship between the price (in cents, x) of a product and its corresponding demand (in thousands of units, y) across six different market areas. The aggregated summary statistics for the six market areas are provided below:") +
+        C(XB + " = 13.667, ȳ = 63.667, Σx = 82, Σy = 382, Σx² = 1166, Σy² = 133 780 and Σxy = 4579.") +
+        P("1. Determine the equation of the estimated linear regression line that will describe the relationship between the prices (x) and demand (y). <b>[4]</b>") +
+        P("2. Using your fitted line above, estimate the demand for the product in a market area where it is priced at 15 cents. <b>[2]</b>") +
+        P("3. Determine the coefficient of determination for the data. <b>[2]</b>"),
+      parts: [num("1", "Slope b", R(b, 3), 3, 0.013), num("1", "Intercept a", R(a, 3), 3, 0.16), num("2", "Estimated demand at 15 cents (thousand units)", R(y15, 3), 3, 0.025), num("3", "r²", R(r * r, 3), 3, 0.0015)],
+      steps: [S("The S values", "n = 6. Keep plenty of decimals here.", C("S<sub>XY</sub> = 4579 − (82)(382)/6 = 4579 − 5220.667 = " + F(Sxy, 3), "S<sub>XX</sub> = 1166 − 82²/6 = " + F(Sxx, 3), "S<sub>YY</sub> = 133 780 − 382²/6 = " + F(Syy, 3))),
+        S("1. Slope, then intercept", "b first, then a = ȳ − b" + XB + " with the unrounded b. A negative b: demand drops as the price rises.",
+          C("b = " + F(Sxy, 3) + "/" + F(Sxx, 3) + " = " + A(F(b, 3)), "a = 63.667 − (" + F(b, 4) + ")(13.667) = " + A(F(a, 3)), "ŷ = " + F(a, 3) + " − " + F(-b, 3) + "x")),
+        S("2. Predict", "Substitute x = 15.", C("ŷ = " + F(a, 3) + " − " + F(-b, 3) + "(15) = " + A(F(y15, 3)) + " thousand units")),
+        S("3. r, then r²", "", C("r = " + F(Sxy, 3) + "/" + SQ + "(" + F(Sxx, 3) + " × " + F(Syy, 3) + ") = " + F(r, 4), "r² = " + A(F(r * r, 3))) +
+          P("Only 8.3% of the variation in demand is explained by price.")),
+        S("About the memo", "The official memo writes S<sub>XY</sub> = −641.1667 (a slip: 4579 − 5220.667 = −641.667), so it gets b = −14.143, a = 256.960 and ŷ = 44.815. Both versions are marked right here, and r² is 0.083 either way.", "")]
+    };
+  } });
+
+/* ======================= November 2025 final, Part 1 [40] ======================= */
+PAPER = "nov25";
+exq({ id: "n1", n: 1, marks: 7, title: "Raw data: mean, variance, 80th percentile",
+  spot: "A plain list of values (not a frequency table). Percentiles use the position p(n + 1)/100 in the sorted list.",
+  formula: XB + " = Σx/n · s² = [Σx² − (Σx)²/n]/(n − 1) · P<sub>p</sub> at position p(n + 1)/100 of the sorted data",
+  gen: function () {
+    var x = [3.2, 3.5, 4.1, 2.9, 3.7, 4.4, 3.0, 3.8, 4.6, 3.3, 2.7, 4.0], n = 12, Sx = R(sum(x), 4), Sx2 = R(sum(x.map(function (v) { return v * v; })), 4);
+    var s2 = (Sx2 - Sx * Sx / n) / (n - 1), so = x.slice().sort(function (a, b) { return a - b; }), P80 = so[9] + 0.4 * (so[10] - so[9]);
+    return {
+      q: P("A radio station in Cape Town wants to understand the weekly audience size for its flagship morning show. A sample of 12 broadcast days is selected and the number of listeners (in millions) for each day is recorded as follows:") +
+        P(x.map(function (v) { return F(v, 1); }).join(" · ")) +
+        P("1. Calculate the arithmetic mean number of listeners for the morning show. <b>[2]</b>") + P("2. Calculate the variance of the number of listeners. <b>[2]</b>") +
+        P("3. Calculate the 80th percentile of the number of listeners and give a short interpretation in the context of this radio station. <b>[3]</b>"),
+      parts: [num("1", "Mean (millions)", R(Sx / n, 3), 3, 0.0015), num("2", "Variance", R(s2, 3), 3, 0.0015), num("3", "80th percentile (millions)", R(P80, 3), 3, 0.002),
+        pickp("3", "Interpretation", ["On 80% of the sampled days there were 4.22 million listeners or fewer", "The average day had 4.22 million listeners", "On 80% of the days there were more than 4.22 million listeners"], 0)],
+      steps: [S("1. Mean", "Add them up and divide by n = 12.", C("Σx = " + F(Sx, 1), XB + " = " + F(Sx, 1) + "/12 = " + A(F(Sx / n, 3)))),
+        S("2. Variance", "Square each value and add: Σx² = " + F(Sx2, 2) + ". (Calculator STAT mode gives Σx and Σx² too.) n − 1 = 11 underneath. The question asks for the variance, so don't take the square root.",
+          C("s² = [" + F(Sx2, 2) + " − (" + F(Sx, 1) + ")²/12]/11 = " + F(Sx2 - Sx * Sx / n, 3) + "/11 = " + A(F(s2, 3)))),
+        S("3. Sort, then find the position", "Ungrouped data: position = p(n + 1)/100. Sort from smallest to largest first.", C("Sorted: " + so.map(function (v) { return F(v, 1); }).join("; "), "position = 80(12 + 1)/100 = 10.4 ⇒ between the 10th (4.1) and 11th (4.4) values")),
+        S("3. Interpolate", "Take the 10th value, plus 0.4 of the gap to the 11th.", C("P<sub>80</sub> = 4.1 + 0.4(4.4 − 4.1) = " + A(F(P80, 2) + " million"))),
+        S("3. Interpret (1 mark)", "", P("On 80% of the sampled days the show had <b>4.22 million listeners or fewer</b> (on 20% it had more)."))]
+    };
+  } });
+
+exq({ id: "n2", n: 2, marks: 6, similar: "pois", title: "Poisson: three periods, three λ's",
+  spot: "Customers arriving at an average rate per time period ⇒ Poisson. Every part has a different period, so λ changes each time.",
+  formula: "P(X = x) = λ<sup>x</sup>e<sup>−λ</sup>/x! · E(X) = λ · rescale λ to the period asked",
+  gen: function () {
+    var a = ppmf(6, 4), t = [0, 1, 2].map(function (k) { return ppmf(2, k); }), b = sum(t);
+    return {
+      q: P("A mobile phone store in Johannesburg receives customers according to a Poisson distribution with an average of 6 customers every 3 hours.") +
+        P("1. What is the probability that exactly 4 customers will arrive in a 3-hour period? <b>[2]</b>") +
+        P("2. What is the probability that at most 2 customers will arrive in a 1-hour period? <b>[3]</b>") +
+        P("3. On a particularly busy day, the store is open for 9 hours. What is the expected number of customers during this period? <b>[1]</b>"),
+      parts: [num("1", "P(X = 4) in 3 hours", R(a, 3), 3, 0.0015), num("2", "P(X " + LE + " 2) in 1 hour", R(b, 3), 3, 0.0015), num("3", "Expected number in 9 hours", 18, 0, 0.01)],
+      steps: [S("1. Same period as given ⇒ λ = 6", "", C("X ~ Poisson(λ = 6)", "P(X = 4) = 6<sup>4</sup>e<sup>−6</sup>/4! = " + A(F(a, 3)))),
+        S("2. One hour ⇒ λ = 6/3 = 2", "Rescale first. “At most 2” = 0, 1 or 2: work out each and add.",
+          C("P(X = 0) = e<sup>−2</sup> = " + F(t[0], 5), "P(X = 1) = 2e<sup>−2</sup> = " + F(t[1], 5), "P(X = 2) = 2²e<sup>−2</sup>/2! = " + F(t[2], 5), "P(X " + LE + " 2) = " + A(F(b, 3)))),
+        S("3. Nine hours ⇒ λ = 2 × 9 = 18", "For a Poisson the expected value is λ.", C("E(X) = " + A("18 customers")))]
+    };
+  } });
+
+exq({ id: "n3", n: 3, marks: 3, similar: "norm", title: "Normal probability: more than 90 mm",
+  spot: "One block (not a sample mean), normally distributed with μ and σ ⇒ z = (x − μ)/σ.",
+  formula: "Z = (X − μ)/σ · P(Z &gt; z) = 1 − P(Z " + LE + " z)",
+  gen: function () {
+    return {
+      q: P("A construction firm quality assures concrete blocks produced at its plant and, historically, the length of a block is found to be normally distributed with a mean of 80 mm and a standard deviation of 4 mm. What is the probability that a randomly selected block has a length of more than 90 mm? <b>[3]</b>"),
+      parts: [num("", "P(X &gt; 90)", 0.0062, 4, 0.0006)],
+      steps: [S("Standardise", "One block ⇒ divide by σ itself.", C("z = (90 − 80)/4 = 2.50")),
+        S("“More than” ⇒ 1 − table", "", C("P(Z &gt; 2.50) = 1 − 0.9938 = " + A("0.0062") + " (0.006 to 3 decimals)"))]
+    };
+  } });
+
+exq({ id: "n4", n: 4, marks: 3, similar: "phat", title: "Sample proportion: fewer than 149 of 158 cured",
+  spot: "A cure rate (94%) and a <b>count out of a sample</b> (149 of 158) ⇒ turn the count into " + PH + ".",
+  formula: PH + " = x/n · σ<sub>" + PH + "</sub> = " + SQ + "(p(1 − p)/n) · Z = (" + PH + " − p)/σ<sub>" + PH + "</sub>",
+  gen: function () {
+    var ph = 149 / 158, se = Math.sqrt(0.94 * 0.06 / 158), z = R((ph - 0.94) / se, 2), p = phi(z);
+    return {
+      q: P("A pharmaceutical company developed an antibiotic medication, which is known to cure the symptoms of a certain disease 94% of the time. Doctors at a local hospital prescribe this medication to a sample of 158 patients suffering from the disease. What is the probability that the number of patients cured in this sample (of size 158) is less than 149? <b>[3]</b>"),
+      parts: [num("", "P(fewer than 149 cured)", R(p, 3), 3, 0.0015)],
+      steps: [S("Count ⇒ proportion", "", C(PH + " = 149/158 = " + F(ph, 4) + " · p = 0.94")),
+        S("Standard error and z", "Population p in the standard error.", C("σ<sub>" + PH + "</sub> = " + SQ + "(0.94 × 0.06/158) = " + F(se, 5), "z = (" + F(ph, 4) + " − 0.94)/" + F(se, 5) + " = " + F((ph - 0.94) / se, 3) + " ≈ " + F(z, 2))),
+        S("“Less than” ⇒ straight from the table", "", C("P(Z &lt; 0.16) = 0.5636 = " + A(F(p, 3))))]
+    };
+  } });
+
+exq({ id: "n5", n: 5, marks: 4, similar: "cip", same: "j7", title: "Confidence interval for a proportion (90%)",
+  spot: "x out of n in a survey and “construct a confidence interval for the true proportion”. Same as January 2026 Q7.2.",
+  formula: PH + " ± z<sub>1−α/2</sub>" + SQ + "(" + PH + "(1 − " + PH + ")/n)",
+  gen: function () {
+    var j = byId("j7").gen();
+    return {
+      q: P("To measure the interest generated by the 2015 Cricket World Cup in New Zealand and Australia, 450 South Africans were surveyed. The survey showed that 126 of those surveyed had watched the final. Construct a 90% confidence interval for the true population proportion of South Africans who watched the 2015 Cricket World Cup Final. <b>[4]</b>"),
+      parts: j.parts.slice(2).map(function (p) { return num("", p.q, p.ans, p.d, p.tol); }),
+      steps: j.steps.slice(3).map(function (s) { return S(s.t.replace(/^2\. /, ""), s.h, s.w); })
+    };
+  } });
+
+exq({ id: "n6", n: 6, marks: 5, similar: "htmean", title: "Hypothesis test for a mean (n = 35, s given)",
+  spot: "A claimed mean (3 goals), a sample mean and s, with n = 35 " + GE + " 30 ⇒ z (Central Limit Theorem). “Not 3” ⇒ two-tailed.",
+  formula: "z = (" + XB + " − μ₀)/(s/" + SQ + "n) for n " + GE + " 30 · two-tailed: ±z<sub>1−α/2</sub>",
+  gen: function () {
+    var se = 1.3 / Math.sqrt(35), ts = 1.2 / se;
+    var r = testSteps({ h0: MU + " = 3", h1: MU + " " + NE + " 3", why: "“Is the mean <b>not</b> 3?” ⇒ " + NE + ", two-tailed.", a: 0.05,
+      which: "Only s is given, but n = 35 " + GE + " 30 ⇒ z (Central Limit Theorem). The question gives no α, so use 5% and say so (the memo does).",
+      tsLines: ["z = (4.2 − 3)/(1.3/" + SQ + "35) = 1.2/" + F(se, 4) + " = " + A(F(ts, 3))],
+      cvHow: "Two tails at 5% ⇒ z<sub>1−α/2</sub> = 1.96, use ±.", cvTxt: "±z<sub>crit</sub> = ±1.96", cv: 1.96, ts: ts, dir: "two", a: 0.05,
+      claim: "the mean number of goals scored per game is not 3" });
+    return {
+      q: P("From the previous league championship, it is known that the average number of goals a certain PSL team scores per game is 3. When a sample of 35 games is taken, it is found that the average is 4.2 and the standard deviation is 1.3. Is there sufficient evidence to conclude that the mean number of goals scored by the team is not 3? Assume that the number of goals scored per game is normally distributed. <b>[5]</b>"),
+      parts: [num("", "Test statistic", R(ts, 3), 3, 0.003), num("", "Critical value (positive one)", 1.96, 2, 0.0015), pickp("", "Decision", DEC, r.rej ? 0 : 1)],
+      steps: r.steps
+    };
+  } });
+
+again("q7", { id: "n7", n: 7, marks: 7 });
+again("q8", { id: "n8", n: 8, marks: 5 });
+
 if (typeof module !== "undefined") module.exports.EXAM = EXAM;
 
 (function () {
@@ -1080,22 +1368,31 @@ if (typeof module !== "undefined") module.exports.EXAM = EXAM;
   var topicOf = function (e) { return TOPICS.filter(function (t) { return t.id === e.similar; })[0]; };
 
   function dotCls(id) { var n = (prog[id] || 0); return "dot" + (n >= 2 ? " d2" : n >= 1 ? " d1" : ""); }
+  function rep(e) { return e.same ? " · repeat of " + PAPERS[byId(e.same).paper].split(" ").slice(0, 2).join(" ") + " Q" + byId(e.same).n : ""; }
   function buildNav() {
-    var h = "<h2>Part 1 · Long questions</h2>", o = "", q = "";
+    var h = "", o = "", q = "", last = null;
     EXAM.forEach(function (e) {
+      if (e.paper !== last) {
+        var tot = EXAM.filter(function (x) { return x.paper === e.paper; }).reduce(function (s, x) { return s + x.marks; }, 0);
+        if (last !== null) { o += "</optgroup>"; q += "</ol>"; }
+        h += "<h2>" + PAPERS[e.paper] + " · [" + tot + "]</h2>"; o += '<optgroup label="' + PAPERS[e.paper] + '">';
+        q += '<h3 class="pph">' + PAPERS[e.paper] + " <span>Part 1 · " + tot + " marks</span></h3><ol class=\"qlist\">"; last = e.paper;
+      }
       h += '<a href="#' + e.id + '" data-id="' + e.id + '"' + (cur && cur.id === e.id ? ' class="on" aria-current="true"' : "") + '><span class="' + dotCls(e.id) + '" aria-hidden="true"></span>Q' + e.n + " · " + e.title + "</a>";
       o += '<option value="' + e.id + '">Q' + e.n + " · " + e.title + (prog[e.id] ? "  ✓" : "") + "</option>";
-      q += '<li><a href="#' + e.id + '"><span>Q' + e.n + " · " + e.marks + " marks" + (prog[e.id] ? " · ✓" : "") + "</span>" + e.title + "</a></li>";
+      q += '<li><a href="#' + e.id + '"><span>Q' + e.n + " · " + e.marks + " marks" + rep(e) + (prog[e.id] ? " · ✓" : "") + "</span>" + e.title + "</a></li>";
     });
-    $("side").innerHTML = h; $("pick").innerHTML = o; $("qlist").innerHTML = q;
+    $("side").innerHTML = h; $("pick").innerHTML = o + "</optgroup>"; $("qlist").innerHTML = q + "</ol>";
     if (cur) $("pick").value = cur.id;
   }
   function parseNum(s) { s = String(s).trim().replace(/[−–]/g, "-").replace(/\s/g, "").replace(",", "."); if (s === "" || s === "-") return NaN; return Number(s); }
 
   function render() {
     var t = cur, i = EXAM.indexOf(t), prev = EXAM[i - 1], next = EXAM[i + 1], tp = topicOf(t);
-    var h = '<div class="topic-head"><div class="eyebrow"><span>October 2026 exam · Question ' + t.n + " · " + t.marks + ' marks</span></div><h2 id="tt">' + t.title + "</h2>" +
-      '<p class="from">Same type in the workshop: <a href="../stav102-long-questions/#' + tp.id + '">' + tp.title + "</a></p></div>" +
+    if (prev && prev.paper !== t.paper) prev = null; if (next && next.paper !== t.paper) next = null;
+    var h = '<div class="topic-head"><div class="eyebrow"><span>' + PAPERS[t.paper] + " · Question " + t.n + " · " + t.marks + ' marks</span></div><h2 id="tt">' + t.title + "</h2>" +
+      (t.same ? '<p class="from"><b>Repeat:</b> the same question as <a href="#' + t.same + '">' + PAPERS[byId(t.same).paper] + " Q" + byId(t.same).n + "</a>. If you've done that one, you can skip this.</p>" : "") +
+      (tp ? '<p class="from">Same type in the workshop: <a href="../stav102-long-questions/#' + tp.id + '">' + tp.title + "</a></p>" : "") + "</div>" +
       '<div class="know"><div><h3>Spot it</h3><p>' + t.spot + '</p></div><div class="fx"><h3>Formula</h3><p>' + t.formula + "</p></div></div>" +
       '<article class="card" aria-labelledby="tt"><div class="qbody"><p><span class="qtag">Question ' + t.n + " · [" + t.marks + "]</span></p>" + prob.q + "</div>" +
       '<ol class="parts">' + prob.parts.map(function (p, k) {

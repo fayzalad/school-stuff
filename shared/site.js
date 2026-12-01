@@ -64,7 +64,7 @@
       tint: "#0F5B8C", tintDark: "#7DB8E0",
       sites: [
         { label: "Exam Practice: real papers, long questions", tag: "Exam", href: "stav102-exam-practice/", isNew: true,
-          desc: "The real October 2026 final, Part 1: all 8 long questions word for word with the real numbers, in the paper's order. Type your answers to have them marked, get hints one step at a time, see the full working and how the memo gives each mark." },
+          desc: "Part 1 of the real October 2026, January 2026 (supplementary) and November 2025 finals: all 25 long questions word for word with the real numbers, in each paper's order. Type your answers to have them marked, get hints one step at a time, see the full working and how the memo gives each mark." },
         { label: "Long-Question Workshop (Units 5-9)", tag: "Practice", href: "stav102-long-questions/", isNew: true,
           desc: "20 long-question types from the 2026 Funda tutorial quizzes 5-9, practicals 3-6 and the 2025-26 finals, with all 8 from the October 2026 exam mapped question by question. Each opens with the class numbers: type your answers to have them marked, learn it one step at a time, then get fresh numbers until it sticks." },
         { label: "Exam Study Guide (Units 1-10)", tag: "Guide", href: "stav102-exam-guide/",
